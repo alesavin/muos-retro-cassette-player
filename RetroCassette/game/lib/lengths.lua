@@ -85,7 +85,7 @@ Lengths.THREAD = THREAD -- for the tests
 local thread, jobs, results
 local known = {} -- path (folder or song) -> seconds, or false: nothing to measure
 local wanted, since -- the selection, and when it was chosen
-local work -- the measurement under way: { path, id }
+local work -- the measurement under way: { path, root, id }
 local nextId = 0
 
 function Lengths.init()
@@ -123,17 +123,20 @@ function Lengths.update(now)
 	end
 	if wanted and known[wanted] == nil and not (work and work.path == wanted) and now - since >= Lengths.DELAY then
 		nextId = nextId + 1
-		work = { path = wanted, id = nextId }
-		jobs:push({ id = nextId, root = wanted, cmd = fs.treeCommand(wanted) })
+		-- The thread names folders without a trailing slash.
+		local root = wanted:gsub("(.)/+$", "%1")
+		work = { path = wanted, root = root, id = nextId }
+		jobs:push({ id = nextId, root = root, cmd = fs.treeCommand(root) })
 	end
 	local changed = false
 	local r = results:pop()
 	while r do
 		if r.done then
 			if work and r.id == work.id then
-				if known[work.path] == nil then
-					known[work.path] = false -- no songs under it
+				if known[work.root] == nil then
+					known[work.root] = false -- no songs under it
 				end
+				known[work.path] = known[work.root]
 				work = nil
 			end
 		else
