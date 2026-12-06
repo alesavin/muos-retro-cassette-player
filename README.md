@@ -1,20 +1,27 @@
 # Retro Cassette Player
 
-A music player for [muOS](https://muos.dev) handhelds that shows a cassette
-inside a closed portable player. The handheld's own screen bezel acts as the
-player body, so the cassette fills the screen. The transport keys sit on the bottom
-edge, right above the shoulder buttons. The layout is made for the Anbernic RG34XXSP
-(720×480); other screens get black bars. There are no on-screen icons or readouts,
-apart from a small battery line between the keys. You
-can tell what the player is doing the way you would with a real one: from the
-keys that are pressed down, the turning reels, how much tape is on each reel
-and the play head against the tape.
+**Your music as cassette tapes, on a muOS handheld.** Every album becomes a
+tape with its own look, and it plays in a portable cassette player: the keys
+stay pressed down, the reels turn, and the tape winds from one reel to the
+other as the album plays.
 
-| The box of tapes | Inside an album |
+**[⬇ Download the latest release](https://github.com/alesavin/muos-retro-cassette-player/releases/latest)**:
+a `.muxapp` for muOS 2606, installed with the Archive Manager ([how to install](#install-on-a-device)).
+
+| Playing Midnight Synth | Playing a song from Coastal Drive |
 | --- | --- |
-| ![Library: albums as a stack of cassettes, the selected one slid out](docs/library.png) | ![An album's songs as tapes, a green play sign beside the one playing](docs/album.png) |
-| **Playing Midnight Synth** | **Playing a song from Coastal Drive** |
 | ![A mint cassette with orange and red stripes playing in the player](docs/deck.png) | ![A chrome cassette with a felt-marker label playing in the player](docs/deck-2.png) |
+| **The box of tapes** | **Inside an album** |
+| ![Library: albums as a stack of cassettes with their lengths, a green play sign beside the one in the player](docs/library.png) | ![An album's songs as tapes, a green play sign beside the one playing](docs/album.png) |
+
+The handheld's own screen bezel acts as the player body, so the cassette
+fills the screen, and the transport keys sit on the bottom edge, right above
+the shoulder buttons. There are no on-screen icons or readouts, apart from a
+small battery line between the keys: you can tell what the player is doing
+the way you would with a real one, from the keys that are pressed down, the
+turning reels, how much tape is on each reel and the play head against the
+tape. The layout is made for the Anbernic RG34XXSP (720×480); other screens
+get black bars.
 
 Each tape's shell, label paper, stripes, handwriting and ink come from its
 album's name, and the cassette in the player matches its spine in the box.
@@ -29,7 +36,11 @@ are named `RetroCassette`, so updates install over the earlier version.
   through the whole album, and between them the window shows the time played
   (white) and remaining (amber) on the side, which helps most with long mixes.
 - **The library is a box of tapes.** Each album folder, and each song inside
-  one, is a cassette lying in a stack with its spine facing you.
+  one, is a cassette lying in a stack with its spine facing you. Rest on an
+  album for half a second and its total length appears on its spine; open
+  it and each song shows its number and length.
+- **A song loose at the top of `MUSIC` is a single:** a tape of its own, with
+  its own look, that plays just that song.
 - **The music keeps playing while you browse.** EJECT (L2) goes from the
   player to the box and back. A green play sign beside a tape marks the one in
   the player, and inside its album the song playing. PLAY on that tape goes
@@ -69,7 +80,7 @@ order they sit on the RG34XXSP hinge (L1 L2 on the left, R2 R1 on the right):
 | L1 | REW | Rewinds until STOP or the start of the tape | Tap: back to the start of this song (or the previous one in its first 3 s). Hold: review, the tape runs back muted, faster the longer you hold |
 | L2 | EJECT | Goes to the library; the tape stays in | Goes to the library; the music keeps playing |
 | R2 | PLAY/PAUSE | Plays | Pauses; press again to carry on |
-| R1 | FF | Fast-forwards until STOP or the end of the tape | Tap: wind to the next song (music sensor). Hold: cue, the tape plays fast and high-pitched; after 2 s it winds at 10x, after 5 s at 30x and after 8 s at 120x (muted) |
+| R1 | FF | Fast-forwards until STOP or the end of the tape | Tap: wind to the next song (music sensor). Hold: cue, the tape plays fast and high-pitched; after 2 s it winds at 10x, after 3 s at 30x and after 4 s at 120x (muted) |
 
 A works as PLAY and B as EJECT; the keys show these twins in small print. D-pad left / right jumps straight to the
 previous / next song (with a short whir of the reels), while L1 / R1 stay
@@ -94,7 +105,8 @@ Space = Start, Esc = quit.
 
 ## Where to put music
 
-Put a `MUSIC` folder at the top of an SD card, with one folder per album. The
+Put a `MUSIC` folder at the top of an SD card, with one folder per album.
+Songs put straight into `MUSIC` play as singles, one song per tape. The
 app asks muOS where the SD cards are mounted and shows each card's `MUSIC`
 folder that exists (usually `/mnt/mmc/MUSIC` on SD1 and `/mnt/sdcard/MUSIC` on SD2; with both, the top level shows them as **SD1 · MUSIC** and **SD2 · MUSIC**).
 
@@ -152,6 +164,7 @@ RetroCassette/            what gets installed on the device
     lib/deck.lua          transport: latching keys, pause, cue/review, music sensor, audio
     lib/tape.lua          tape timeline: songs and gaps on one side
     lib/durations.lua     reads song lengths on a background thread
+    lib/lengths.lua       an album's total length, measured when you rest on it
     lib/browser.lua       folder navigation
     lib/library_view.lua  the box of tapes
     lib/style.lua         a tape's look from a hash of its name

@@ -5,6 +5,7 @@ local Battery = require("lib.battery")
 local Browser = require("lib.browser")
 local Fonts = require("lib.fonts")
 local Keys = require("lib.keys")
+local Lengths = require("lib.lengths")
 local Style = require("lib.style")
 local TapeArt = require("lib.tapeart")
 local fs = require("lib.fs")
@@ -30,14 +31,24 @@ local TWINS_TAPE_IN = { stop = { "B" }, play = { "A" } }
 local BOX = { 0.10, 0.10, 0.11 }
 local PLAYING = { 0.35, 0.85, 0.30 }
 
+-- An album's or single's total length, once lib/lengths.lua has measured it.
+local function lengthOf(path)
+	local t = Lengths.get(path)
+	return t and Lengths.format(t) or nil
+end
+
 -- "03 - Song Name.mp3" -> "Song Name"
 function View.songTitle(path)
 	local stem = fs.stem(fs.basename(path))
 	return ui.safe(stem:match("^%d+[%s%.%-_]+(.+)$") or stem)
 end
 
--- The style of the tape a song belongs to: its folder's.
-function View.tapeStyle(songPath)
+-- The style of the tape a song belongs to: its folder's, or for a single (a
+-- song loose at the top of MUSIC) its own name's.
+function View.tapeStyle(songPath, single)
+	if single then
+		return Style.of(fs.stem(fs.basename(songPath)))
+	end
 	return Style.of(fs.basename(fs.parent(songPath)))
 end
 
@@ -114,9 +125,9 @@ local function drawSpine(st, title, sub, x, y, lifted)
 	lg.print(ui.ellipsize(f, title, tw), 0, 0)
 	lg.pop()
 	if sub then
-		lg.setFont(Fonts.get("print", 12))
-		TapeArt.setColor(st.ink, 0.7)
-		lg.printf(sub, lx, ly + lh / 2 - 8, lw - 22, "right")
+		lg.setFont(Fonts.get("print", 14))
+		TapeArt.setColor(st.ink, 0.75)
+		lg.printf(sub, lx, ly + lh / 2 - 10, lw - 22, "right")
 	end
 
 	-- Side letters moulded into the shell ends.
@@ -214,11 +225,15 @@ function View:draw(browser, playing)
 			drawPlaying(y)
 		end
 		if e.kind == "file" then
-			drawSpine(View.tapeStyle(e.path), View.songTitle(e.path), string.format("%02d", songNo[i]), x, y, i == browser.sel)
+			local single = browser:isSingle(e.path)
+			local len = lengthOf(e.path)
+			local sub = single and len or string.format("%02d", songNo[i]) .. (len and "  ·  " .. len or "")
+			drawSpine(View.tapeStyle(e.path, single), View.songTitle(e.path), sub, x, y, i == browser.sel)
 		else
 			-- At the top level the folders are the cards' MUSIC folders: name them by card.
 			local name = browser.path and e.name or fs.rootLabel(e.path)
-			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), nil, x, y, i == browser.sel)
+			local sub = browser.path and lengthOf(e.path) or nil
+			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), sub, x, y, i == browser.sel)
 		end
 	end
 

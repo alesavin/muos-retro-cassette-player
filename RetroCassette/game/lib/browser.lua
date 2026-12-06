@@ -26,6 +26,12 @@ function Browser:isRoot(path)
 	return false
 end
 
+-- A song lying loose at the top of a MUSIC folder is a single: a tape of its
+-- own, with its own look.
+function Browser:isSingle(path)
+	return self:isRoot(fs.parent(path))
+end
+
 function Browser:select(name)
 	self.sel = 1
 	for i, e in ipairs(self.entries) do
@@ -110,6 +116,9 @@ function Browser:activate()
 	if e.kind == "dir" then
 		self:open(e.path)
 		return nil
+	end
+	if self:isSingle(e.path) then
+		return { e.path }, 1
 	end
 	local queue, index = {}, 1
 	for _, it in ipairs(self.entries) do

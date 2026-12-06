@@ -4,6 +4,7 @@ local Deck = require("lib.deck")
 local Durations = require("lib.durations")
 local Frame = require("lib.frame")
 local Input = require("lib.input")
+local Lengths = require("lib.lengths")
 local LibraryView = require("lib.library_view")
 local Loader = require("lib.loader")
 local Scaler = require("lib.scaler")
@@ -148,6 +149,7 @@ function love.load()
 	Sfx.init()
 	Durations.init()
 	Loader.init()
+	Lengths.init()
 	Battery.find()
 
 	deck = Deck.new({ onClunk = clunk })
@@ -173,6 +175,24 @@ function love.update(dt)
 		Frame.invalidate() -- the tape's length changed: redraw the window scale
 	end
 	Loader.update()
+	-- The library shows the selected album's length once it's measured; inside
+	-- an album, the album is measured so its songs show their lengths.
+	local now = love.timer.getTime()
+	local e = screen == "library" and browser.entries[browser.sel]
+	local want, kind
+	if e and browser.path then
+		if e.kind == "dir" then
+			want, kind = e.path, "dir"
+		elseif browser:isSingle(e.path) then
+			want, kind = e.path, "file"
+		else
+			want, kind = browser.path, "dir"
+		end
+	end
+	Lengths.want(want, kind, now)
+	if Lengths.update(now) then
+		Frame.invalidate()
+	end
 	if Battery.update(love.timer.getTime()) then
 		Frame.invalidate() -- the charge changed: redraw the battery line
 	end
@@ -202,12 +222,14 @@ function love.draw()
 	Scaler.begin()
 	if screen == "deck" then
 		local track = deck:currentTrack()
+		local single = track and browser:isSingle(track.path)
 		walkman:draw({
 			title = track and LibraryView.songTitle(track.path) or "",
-			subtitle = track and ui.safe(fs.basename(fs.parent(track.path))) or "",
+			-- A single has no album to name.
+			subtitle = track and not single and ui.safe(fs.basename(fs.parent(track.path))) or "",
 			tapeLength = deck.tape and deck.tape.length,
 			position = deck.t,
-			style = LibraryView.tapeStyle(track and track.path or ""),
+			style = LibraryView.tapeStyle(track and track.path or "", single),
 		})
 	else
 		library:draw(browser, nowPlaying)

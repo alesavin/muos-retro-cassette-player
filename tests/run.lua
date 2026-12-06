@@ -26,6 +26,7 @@ local Style = require("lib.style")
 local Probe = require("lib.probe")
 local Memory = require("lib.memory")
 local Battery = require("lib.battery")
+local Lengths = require("lib.lengths")
 
 local failures, count = 0, 0
 local function check(name, cond)
@@ -77,6 +78,25 @@ b:back()
 check("back selects folder", b.path == tmp and b.entries[b.sel].name == "Albums")
 b:back()
 check("back at root stays", b.path == tmp)
+
+-- Songs loose at the top of a MUSIC folder are singles: each one a tape of its own.
+do
+	local root = tmp .. "/singles"
+	sh("mkdir -p '" .. root .. "/Album'")
+	for _, f in ipairs({ "one.mp3", "two.mp3", "Album/x.mp3", "Album/y.mp3" }) do
+		local h = io.open(root .. "/" .. f, "wb"); h:write("x"); h:close()
+	end
+	local bs = Browser.new({ root })
+	bs:openRoots()
+	bs.sel = 3 -- Album, one.mp3, two.mp3
+	local q, i = bs:playSelection()
+	check("single plays alone", q and #q == 1 and q[1] == root .. "/two.mp3" and i == 1)
+	check("isSingle", bs:isSingle(root .. "/two.mp3") and not bs:isSingle(root .. "/Album/x.mp3"))
+	bs:open(root .. "/Album")
+	bs.sel = 2
+	q, i = bs:playSelection()
+	check("album song plays the album", q and #q == 2 and i == 2)
+end
 
 -- Song lengths from headers, on files built byte by byte.
 do
@@ -253,21 +273,25 @@ do
 	dh:press("play")
 	dh:update(0.01)
 	dh:press("ff")
-	dh:update(1)
+	dh:update(0.5)
 	check("hold ff: 3x with sound", sources.a.playing and sources.a.pitch == Deck.CUE_RATE)
-	for _ = 1, 15 do dh:update(0.1) end
+	for _ = 1, 10 do dh:update(0.1) end
+	check("hold ff: still 3x with sound at 1.5 s", sources.a.playing and dh:holdRate() == Deck.CUE_RATE)
+	for _ = 1, 5 do dh:update(0.1) end
 	check("hold ff: 10x muted after 2 s", not sources.a.playing and dh:holdRate() == 10)
 	local t = dh.t
-	for _ = 1, 30 do dh:update(0.1) end
-	check("hold ff: 30x after 5 s", dh:holdRate() == 30 and dh.t > t + 30)
+	for _ = 1, 10 do dh:update(0.1) end
+	check("hold ff: 30x after 3 s", dh:holdRate() == 30 and dh.t > t + 9)
 	dh:release("ff")
 	dh:update(0.01)
 	check("release: plays on from there", dh.mode == "play" and sources.a.playing and sources.a.pitch == 1)
 	dh:press("ff")
-	dh.holdStart = dh.clock - 8 -- held for 8 s
-	check("hold ff: 120x after 8 s", dh:holdRate() == 120)
+	dh.holdStart = dh.clock - 4 -- held for 4 s
+	check("hold ff: 120x after 4 s", dh:holdRate() == 120)
 	dh:release("ff")
 end
+
+check("album length format", Lengths.format(59.6) == "1:00" and Lengths.format(2832) == "47:12" and Lengths.format(3760) == "1:02:40")
 
 -- A tape knows whether it holds a given list of songs.
 check("tape has these paths", Tape.new({ "a", "b" }):hasPaths({ "a", "b" }))

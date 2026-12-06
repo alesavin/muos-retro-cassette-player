@@ -6,10 +6,10 @@ local Durations = {}
 local THREAD = [[
 require("love.filesystem")
 require("love.sound")
-local probeSource, maxDecode = ...
+local probeSource, maxDecode, jobsName, resultsName = ...
 local Probe = loadstring(probeSource)()
-local jobs = love.thread.getChannel("rc_duration_jobs")
-local results = love.thread.getChannel("rc_duration_results")
+local jobs = love.thread.getChannel(jobsName)
+local results = love.thread.getChannel(resultsName)
 while true do
 	local job = jobs:demand()
 	-- Headers first: a few kilobytes, whatever the file's size.
@@ -40,7 +40,7 @@ end
 local MAX_DECODE = 32 * 1024 * 1024
 
 -- lib/probe.lua's source, handed to the thread (threads don't share modules).
-local function probeSource()
+function Durations.probeSource()
 	local src = love.filesystem.read("lib/probe.lua")
 	if not src then
 		local path = package.searchpath("lib.probe", package.path)
@@ -56,11 +56,17 @@ end
 local thread, jobs, results
 local generation = 0
 
+-- Starts a thread that measures songs: jobs { tape, index, path, name } on
+-- the jobs channel, results { tape, index, duration (-1: unknown) } back.
+-- lib/lengths.lua runs a second one for the library.
+function Durations.startThread(jobsName, resultsName)
+	local t = love.thread.newThread(THREAD)
+	t:start(Durations.probeSource(), MAX_DECODE, jobsName, resultsName)
+	return t, love.thread.getChannel(jobsName), love.thread.getChannel(resultsName)
+end
+
 function Durations.init()
-	jobs = love.thread.getChannel("rc_duration_jobs")
-	results = love.thread.getChannel("rc_duration_results")
-	thread = love.thread.newThread(THREAD)
-	thread:start(probeSource(), MAX_DECODE)
+	thread, jobs, results = Durations.startThread("rc_duration_jobs", "rc_duration_results")
 end
 
 -- Queues every track on the tape; results for older tapes are ignored.
