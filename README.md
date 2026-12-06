@@ -36,9 +36,11 @@ are named `RetroCassette`, so updates install over the earlier version.
   through the whole album, and between them the window shows the time played
   (white) and remaining (amber) on the side, which helps most with long mixes.
 - **The library is a box of tapes.** Each album folder, and each song inside
-  one, is a cassette lying in a stack with its spine facing you. Rest on an
-  album for half a second and its total length appears on its spine; open
-  it and each song shows its number and length.
+  one, is a cassette lying in a stack with its spine facing you. Rest on a
+  folder for half a second and the total length of every song under it, at
+  any depth, appears on its spine; the folders inside it and their songs
+  are measured on the way, so opening it shows their lengths at once. A
+  song in a folder shows its number and length.
 - **A song loose at the top of `MUSIC` is a single:** a tape of its own, with
   its own look, that plays just that song.
 - **The music keeps playing while you browse.** EJECT (L2) goes from the
@@ -164,7 +166,7 @@ RetroCassette/            what gets installed on the device
     lib/deck.lua          transport: latching keys, pause, cue/review, music sensor, audio
     lib/tape.lua          tape timeline: songs and gaps on one side
     lib/durations.lua     reads song lengths on a background thread
-    lib/lengths.lua       an album's total length, measured when you rest on it
+    lib/lengths.lua       a folder's total length, measured when you rest on it
     lib/browser.lua       folder navigation
     lib/library_view.lua  the box of tapes
     lib/style.lua         a tape's look from a hash of its name

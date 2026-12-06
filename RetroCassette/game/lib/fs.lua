@@ -86,6 +86,12 @@ function fs.list(dir)
 	return dirs, files
 end
 
+-- The shell command that lists every file under dir, at any depth (or dir
+-- itself when it is a file), one path per line. Run on lib/lengths.lua's thread.
+function fs.treeCommand(dir)
+	return "find " .. quote(dir) .. " -type f 2>/dev/null"
+end
+
 function fs.readAll(p)
 	local f, err = io.open(p, "rb")
 	if not f then

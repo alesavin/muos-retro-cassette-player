@@ -226,13 +226,18 @@ function View:draw(browser, playing)
 		end
 		if e.kind == "file" then
 			local single = browser:isSingle(e.path)
+			-- A single shows only its length, once known; a song in a folder its
+			-- number, then its length.
 			local len = lengthOf(e.path)
-			local sub = single and len or string.format("%02d", songNo[i]) .. (len and "  ·  " .. len or "")
+			local sub = len
+			if not single then
+				sub = string.format("%02d", songNo[i]) .. (len and "  ·  " .. len or "")
+			end
 			drawSpine(View.tapeStyle(e.path, single), View.songTitle(e.path), sub, x, y, i == browser.sel)
 		else
 			-- At the top level the folders are the cards' MUSIC folders: name them by card.
 			local name = browser.path and e.name or fs.rootLabel(e.path)
-			local sub = browser.path and lengthOf(e.path) or nil
+			local sub = lengthOf(e.path)
 			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), sub, x, y, i == browser.sel)
 		end
 	end

@@ -35,6 +35,11 @@ album "Midnight Synth" "Neon Rain" "Chrome Hearts" "Night Drive on the Neon High
 album "Road Trip Mixtape" "Open Road" "Gas Station Coffee" "Motel Sign"
 album "Sunday Morning" "Slow Light" "Pancakes" "Window Seat"
 album "Zero Gravity" "Liftoff" "Orbit" "Splashdown"
+# Folders inside a folder: their songs count towards Garage Band Demos' length.
+mkdir -p "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019"
+song "$WORK/MUSIC/Garage Band Demos/Rehearsals/Warm Up.wav" "Warm Up"
+song "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019/Take One.wav" "Take One"
+song "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019/Take Two.wav" "Take Two"
 # Two singles: songs loose at the top of MUSIC.
 song "$WORK/MUSIC/Paper Planes.wav" "Paper Planes"
 song "$WORK/MUSIC/Rooftop Summer.wav" "Rooftop Summer"

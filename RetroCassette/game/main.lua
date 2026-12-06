@@ -175,21 +175,20 @@ function love.update(dt)
 		Frame.invalidate() -- the tape's length changed: redraw the window scale
 	end
 	Loader.update()
-	-- The library shows the selected album's length once it's measured; inside
-	-- an album, the album is measured so its songs show their lengths.
+	-- The library shows a folder's length (every song under it) once it's
+	-- measured; inside a folder of songs, that folder is measured so its songs
+	-- show their lengths.
 	local now = love.timer.getTime()
 	local e = screen == "library" and browser.entries[browser.sel]
-	local want, kind
-	if e and browser.path then
-		if e.kind == "dir" then
-			want, kind = e.path, "dir"
-		elseif browser:isSingle(e.path) then
-			want, kind = e.path, "file"
+	local want
+	if e then
+		if e.kind == "dir" or browser:isSingle(e.path) then
+			want = e.path
 		else
-			want, kind = browser.path, "dir"
+			want = browser.path
 		end
 	end
-	Lengths.want(want, kind, now)
+	Lengths.want(want, now)
 	if Lengths.update(now) then
 		Frame.invalidate()
 	end

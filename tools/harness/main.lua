@@ -57,10 +57,13 @@ local steps = {
 	[400] = function() tap("d") end, -- PLAY: swaps the tape
 	[540] = shot("09-another-tape"),
 	[542] = function() tap("s") for _ = 1, 4 do tap("down") end end, -- library: the single Paper Planes
+	[546] = shot("10a-single-unmeasured"), -- under 0.5 s: no length yet, and no number
 	[600] = shot("10-singles"),
 	[602] = function() tap("d") end, -- PLAY: a single is a tape of its own
 	[740] = shot("11-single-playing"),
-	[760] = function() love.event.quit() end,
+	[742] = function() tap("s") for _ = 1, 6 do tap("up") end tap("right") tap("right") end, -- Garage Band Demos / Rehearsals
+	[750] = shot("12-nested"), -- under 0.5 s: lengths known from Garage Band Demos' measurement
+	[770] = function() love.event.quit() end,
 }
 
 -- First rest on each of the first five albums for over half a second, the way

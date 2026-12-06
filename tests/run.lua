@@ -291,6 +291,48 @@ do
 	dh:release("ff")
 end
 
+-- Folder lengths: the thread reads every song under a folder, at any depth,
+-- and gives the total of each folder on the way down. Run here with stand-in
+-- channels; FLAC headers of 100 s each.
+do
+	local root = os.tmpname()
+	os.remove(root)
+	sh("mkdir -p '" .. root .. "/one/two/three/four' '" .. root .. "/one/.hidden'")
+	local si = string.rep("\0", 10) .. string.char(0x0B, 0xB8, 0x01, 0xF0, 0x00, 0x49, 0x3E, 0x00) .. string.rep("\0", 16)
+	for _, f in ipairs({ "one/a.flac", "one/two/b.flac", "one/two/three/four/1.flac", "one/.hidden/x.flac", "one/two/.y.flac", "one/notes.txt" }) do
+		local h = io.open(root .. "/" .. f, "wb"); h:write("fLaC" .. string.char(0x80, 0, 0, 34) .. si); h:close()
+	end
+	local queue = { { id = 1, root = root .. "/one", cmd = fs.treeCommand(root .. "/one") } }
+	local out = {}
+	local channels = {
+		jobs = {
+			demand = function() return table.remove(queue, 1) or error("no more jobs", 0) end,
+			getCount = function() return #queue end,
+		},
+		results = { push = function(_, r) out[#out + 1] = r end },
+	}
+	package.preload["love.filesystem"] = function() end
+	package.preload["love.sound"] = function() end
+	local savedLove = love
+	love = { thread = { getChannel = function(name) return channels[name] end } }
+	local probeFile = io.open("RetroCassette/game/lib/probe.lua", "rb")
+	local probeSource = probeFile:read("*a")
+	probeFile:close()
+	local ok, err = pcall(assert(loadstring(Lengths.THREAD)), probeSource, 0, "jobs", "results", "flac mp3")
+	love = savedLove
+	local got, done = {}, false
+	for _, r in ipairs(out) do
+		if r.done then done = true else got[r.path:sub(#root + 2)] = r.seconds end
+	end
+	check("lengths thread ran to the end", not ok and err == "no more jobs" and done)
+	check("lengths: folder totals at any depth", got["one"] == 300 and got["one/two"] == 200
+		and got["one/two/three"] == 100 and got["one/two/three/four"] == 100)
+	check("lengths: each song too", got["one/a.flac"] == 100 and got["one/two/three/four/1.flac"] == 100)
+	check("lengths: hidden files and other files left out", got["one/.hidden"] == nil and got["one/.hidden/x.flac"] == nil
+		and got["one/two/.y.flac"] == nil and got["one/notes.txt"] == nil)
+	sh("rm -rf '" .. root .. "'")
+end
+
 check("album length format", Lengths.format(59.6) == "1:00" and Lengths.format(2832) == "47:12" and Lengths.format(3760) == "1:02:40")
 
 -- A tape knows whether it holds a given list of songs.
