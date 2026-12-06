@@ -55,9 +55,9 @@ are named `RetroCassette`, so updates install over the earlier version.
   half-way while paused, and FF or REW stays down while winding. They pop up
   with a clunk at the end of the tape.
 - **Volume** is the device's own volume buttons.
-- **A long box shows where you are:** the box label names the letter you're
-  in and a pencil note says "40 of 87", and A–Z divider cards stand between
-  the albums where each letter starts.
+- **A long box shows where you are:** a pencil note beside the box label
+  says "40 of 87", and A–Z divider cards stand between the albums where
+  each letter starts.
 - **Two cards** show up as **SD1 · MUSIC** and **SD2 · MUSIC**.
 - **Loading:** songs load in the background, so the screen never freezes;
   while a big file loads, PLAY sinks and the head rises like a motor

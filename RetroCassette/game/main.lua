@@ -181,7 +181,7 @@ function love.update(dt)
 	local now = love.timer.getTime()
 	local e = screen == "library" and browser.entries[browser.sel]
 	local want
-	if e then
+	if e and browser.path then -- not the cards themselves
 		if e.kind == "dir" or browser:isSingle(e.path) then
 			want = e.path
 		else
