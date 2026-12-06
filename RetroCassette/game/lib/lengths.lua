@@ -1,9 +1,10 @@
--- Album lengths for the library, measured only when wanted: once the
--- selection has rested on an album (or a single) for DELAY seconds, its songs
--- are measured on a thread of their own (headers only, like the tape's), and
--- the total is kept for the rest of the run. Moving on cancels a measurement
--- under way. Each song's own length is kept too, so an open album shows its
--- songs' lengths: inside an album, the album itself is what's wanted.
+-- Folder lengths for the library, measured only when wanted: once the
+-- selection has rested on a folder (or a single) for DELAY seconds, a thread
+-- of its own lists every song under it, at any depth, and reads their lengths
+-- (headers only, like the tape's). The total is kept for the rest of the run,
+-- and so is every subfolder's on the way down and every song's, so opening a
+-- measured folder shows its folders' and songs' lengths at once. Inside a
+-- folder of songs, that folder is what's wanted.
 local Durations = require("lib.durations")
 local fs = require("lib.fs")
 
@@ -11,62 +12,106 @@ local Lengths = {}
 
 Lengths.DELAY = 0.5
 
+-- Jobs { id, root, cmd } in; results back: { path, seconds } for each song
+-- (-1: unknown) and, once the whole tree is read, for each folder holding
+-- songs, then { id, done }. A new job waiting stops the one under way; songs
+-- already read are remembered by the thread, so going back is quicker.
+local THREAD = [[
+require("love.filesystem")
+require("love.sound")
+local probeSource, maxDecode, jobsName, resultsName, exts = ...
+local Probe = loadstring(probeSource)()
+local jobs = love.thread.getChannel(jobsName)
+local results = love.thread.getChannel(resultsName)
+]] .. Durations.MEASURE .. [[
+local audio = {}
+for e in exts:gmatch("%S+") do
+	audio[e] = true
+end
+local known = {}
+local function isSong(root, path)
+	local ext = path:match("%.([^%./]+)$")
+	if not ext or not audio[ext:lower()] then
+		return false
+	end
+	-- Hidden files and folders are left out, like the library leaves them out.
+	return not path:sub(#root + 1):find("/%.") and path:match("([^/]*)$"):sub(1, 1) ~= "."
+end
+while true do
+	local job = jobs:demand()
+	local p = io.popen(job.cmd)
+	local paths = {}
+	if p then
+		for line in p:lines() do
+			if isSong(job.root, line) then
+				paths[#paths + 1] = line
+			end
+		end
+		p:close()
+	end
+	local sums, stopped = {}, false
+	for _, path in ipairs(paths) do
+		if jobs:getCount() > 0 then
+			stopped = true
+			break
+		end
+		local d = known[path]
+		if d == nil then
+			d = measure(path) or -1
+			known[path] = d
+			results:push({ path = path, seconds = d })
+			collectgarbage()
+		end
+		if d > 0 then
+			-- Add it to every folder from its own up to the root.
+			local dir = path:match("^(.*)/[^/]*$")
+			while dir and #dir >= #job.root do
+				sums[dir] = (sums[dir] or 0) + d
+				dir = dir:match("^(.*)/[^/]*$")
+			end
+		end
+	end
+	if not stopped then
+		for dir, sum in pairs(sums) do
+			results:push({ path = dir, seconds = sum })
+		end
+		results:push({ id = job.id, done = true })
+	end
+end
+]]
+
+Lengths.THREAD = THREAD -- for the tests
+
 local thread, jobs, results
-local cache = {} -- path -> seconds, or false when it has no songs to measure
-local songs = {} -- song path -> seconds, for every song measured
-local wanted, wantedKind, since -- the selection, and when it was chosen
-local work -- the measurement under way: { path, id, count, got, sum }
+local known = {} -- path (folder or song) -> seconds, or false: nothing to measure
+local wanted, since -- the selection, and when it was chosen
+local work -- the measurement under way: { path, id }
 local nextId = 0
 
 function Lengths.init()
-	thread, jobs, results = Durations.startThread("rc_length_jobs", "rc_length_results")
+	local exts = {}
+	for e in pairs(fs.AUDIO_EXT) do
+		exts[#exts + 1] = e
+	end
+	thread = love.thread.newThread(THREAD)
+	thread:start(Durations.probeSource(), Durations.MAX_DECODE, "rc_length_jobs", "rc_length_results", table.concat(exts, " "))
+	jobs, results = love.thread.getChannel("rc_length_jobs"), love.thread.getChannel("rc_length_results")
 end
 
--- The total length of an album folder or single, or of a song in a measured
--- album, once known, else nil.
+-- The total length of a folder, single or song, once known, else nil.
 function Lengths.get(path)
-	return cache[path] or songs[path] or nil
+	return known[path] or nil
 end
 
--- What the library has selected now: kind "dir" (an album), "file" (a
--- single) or nil for nothing worth measuring.
-function Lengths.want(path, kind, now)
-	if not kind then
-		path = nil
-	end
-	if path == wanted then
-		return
-	end
-	wanted, wantedKind, since = path, kind, now
-	if work and work.path ~= path then
-		jobs:clear()
-		work = nil
-	end
-end
-
-local function start(path, kind)
-	local paths = {}
-	if kind == "file" then
-		paths[1] = path
-	else
-		local _, files = fs.list(path)
-		for i, f in ipairs(files) do
-			paths[i] = fs.join(path, f)
-		end
-	end
-	if #paths == 0 then
-		cache[path] = false
-		return
-	end
-	nextId = nextId + 1
-	work = { path = path, id = nextId, count = #paths, got = 0, sum = 0, paths = paths }
-	for i, p in ipairs(paths) do
-		jobs:push({ tape = nextId, index = i, path = p, name = fs.basename(p) })
+-- What the library wants measured now: a folder or single's path, or nil.
+function Lengths.want(path, now)
+	if path ~= wanted then
+		wanted, since = path, now
 	end
 end
 
 -- Starts a wanted measurement once its delay is up and picks up results.
--- Returns true when a length (an album's or a song's) has just become known.
+-- Returns true when a length has just become known.
 function Lengths.update(now)
 	if not thread then
 		return false
@@ -76,24 +121,24 @@ function Lengths.update(now)
 		Lengths.failed = true
 		print("lengths thread: " .. err)
 	end
-	if wanted and cache[wanted] == nil and not work and now - since >= Lengths.DELAY then
-		start(wanted, wantedKind)
+	if wanted and known[wanted] == nil and not (work and work.path == wanted) and now - since >= Lengths.DELAY then
+		nextId = nextId + 1
+		work = { path = wanted, id = nextId }
+		jobs:push({ id = nextId, root = wanted, cmd = fs.treeCommand(wanted) })
 	end
 	local changed = false
 	local r = results:pop()
 	while r do
-		if work and r.tape == work.id then
-			work.got = work.got + 1
-			if r.duration > 0 then
-				work.sum = work.sum + r.duration
-				songs[work.paths[r.index]] = r.duration
-				changed = true
-			end
-			if work.got == work.count then
-				cache[work.path] = work.sum > 0 and work.sum or false
+		if r.done then
+			if work and r.id == work.id then
+				if known[work.path] == nil then
+					known[work.path] = false -- no songs under it
+				end
 				work = nil
-				changed = true
 			end
+		else
+			known[r.path] = r.seconds > 0 and r.seconds or false
+			changed = true
 		end
 		r = results:pop()
 	end

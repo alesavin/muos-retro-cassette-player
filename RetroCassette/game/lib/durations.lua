@@ -3,6 +3,34 @@
 -- headers (lib/probe.lua); only small files are ever decoded to find them.
 local Durations = {}
 
+-- Thread code shared with lib/lengths.lua: measure(path) gives a song's
+-- length in seconds, or nil. Needs Probe and maxDecode in scope.
+Durations.MEASURE = [[
+local function measure(path)
+	-- Headers first: a few kilobytes, whatever the file's size.
+	local d = Probe.duration(path)
+	if d then
+		return d
+	end
+	-- Otherwise decode, which loads the file whole: small files only.
+	local f = io.open(path, "rb")
+	local size = f and f:seek("end") or math.huge
+	if f then
+		f:close()
+	end
+	if size > maxDecode then
+		return nil
+	end
+	local ok, res = pcall(function()
+		local f = io.open(path, "rb")
+		local data = f:read("*a")
+		f:close()
+		return love.sound.newDecoder(love.filesystem.newFileData(data, path:match("([^/]+)$"))):getDuration()
+	end)
+	return ok and res or nil
+end
+]]
+
 local THREAD = [[
 require("love.filesystem")
 require("love.sound")
@@ -10,34 +38,16 @@ local probeSource, maxDecode, jobsName, resultsName = ...
 local Probe = loadstring(probeSource)()
 local jobs = love.thread.getChannel(jobsName)
 local results = love.thread.getChannel(resultsName)
+]] .. Durations.MEASURE .. [[
 while true do
 	local job = jobs:demand()
-	-- Headers first: a few kilobytes, whatever the file's size.
-	local d = Probe.duration(job.path)
-	if not d then
-		-- Otherwise decode, which loads the file whole: small files only.
-		local f = io.open(job.path, "rb")
-		local size = f and f:seek("end") or math.huge
-		if f then
-			f:close()
-		end
-		if size <= maxDecode then
-			local ok, res = pcall(function()
-				local f = io.open(job.path, "rb")
-				local data = f:read("*a")
-				f:close()
-				return love.sound.newDecoder(love.filesystem.newFileData(data, job.name)):getDuration()
-			end)
-			d = ok and res or nil
-		end
-	end
-	results:push({ tape = job.tape, index = job.index, duration = d or -1 })
+	results:push({ tape = job.tape, index = job.index, duration = measure(job.path) or -1 })
 	collectgarbage()
 end
 ]]
 
 -- Files the thread may decode whole when their header doesn't give a length.
-local MAX_DECODE = 32 * 1024 * 1024
+Durations.MAX_DECODE = 32 * 1024 * 1024
 
 -- lib/probe.lua's source, handed to the thread (threads don't share modules).
 function Durations.probeSource()
@@ -56,17 +66,12 @@ end
 local thread, jobs, results
 local generation = 0
 
--- Starts a thread that measures songs: jobs { tape, index, path, name } on
--- the jobs channel, results { tape, index, duration (-1: unknown) } back.
--- lib/lengths.lua runs a second one for the library.
-function Durations.startThread(jobsName, resultsName)
-	local t = love.thread.newThread(THREAD)
-	t:start(Durations.probeSource(), MAX_DECODE, jobsName, resultsName)
-	return t, love.thread.getChannel(jobsName), love.thread.getChannel(resultsName)
-end
-
+-- Jobs { tape, index, path, name } on the jobs channel, results
+-- { tape, index, duration (-1: unknown) } back.
 function Durations.init()
-	thread, jobs, results = Durations.startThread("rc_duration_jobs", "rc_duration_results")
+	thread = love.thread.newThread(THREAD)
+	thread:start(Durations.probeSource(), Durations.MAX_DECODE, "rc_duration_jobs", "rc_duration_results")
+	jobs, results = love.thread.getChannel("rc_duration_jobs"), love.thread.getChannel("rc_duration_results")
 end
 
 -- Queues every track on the tape; results for older tapes are ignored.
