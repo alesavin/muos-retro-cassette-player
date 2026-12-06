@@ -237,7 +237,7 @@ function View:draw(browser, playing)
 		else
 			-- At the top level the folders are the cards' MUSIC folders: name them by card.
 			local name = browser.path and e.name or fs.rootLabel(e.path)
-			local sub = browser.path and lengthOf(e.path) or nil -- not on the cards
+			local sub = lengthOf(e.path)
 			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), sub, x, y, i == browser.sel)
 		end
 	end
@@ -270,6 +270,9 @@ function View:draw(browser, playing)
 	local note
 	local e = entries[browser.sel]
 	if long then
+		if e and e.kind == "dir" and browser.path then
+			box = box .. "  ·  " .. Browser.initial(e.name)
+		end
 		note = string.format("%d of %d", browser.sel, #entries)
 	end
 	drawBoxLabel(ui.safe(box), note)
