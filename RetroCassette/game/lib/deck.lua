@@ -19,8 +19,8 @@ Deck.REVIEW_RATE = 4
 -- Holding FF / REW while playing speeds up the longer it's held: seconds held
 -- -> tape speed. Above CUE_RATE the music is muted and the tape just winds.
 -- The last step crosses an hour-long mix in about half a minute.
-Deck.CUE_STEPS = { { 0, Deck.CUE_RATE }, { 2, 10 }, { 5, 30 }, { 8, 120 } }
-Deck.REVIEW_STEPS = { { 0, Deck.REVIEW_RATE }, { 2, 10 }, { 5, 30 }, { 8, 120 } }
+Deck.CUE_STEPS = { { 0, Deck.CUE_RATE }, { 2, 10 }, { 3, 30 }, { 4, 120 } }
+Deck.REVIEW_STEPS = { { 0, Deck.REVIEW_RATE }, { 2, 10 }, { 3, 30 }, { 4, 120 } }
 Deck.TAP_TIME = 0.3
 -- How long the reels whir after a skip.
 Deck.SKIP_TIME = 0.35

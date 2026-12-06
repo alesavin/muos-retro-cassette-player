@@ -7,11 +7,13 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# A small library of made-up albums. The audio is three test tones reused.
-mkdir -p "$WORK/tones"
-python3 "$ROOT/tools/make_test_music.py" "$WORK/tones"
-set -- "$WORK"/tones/*.wav
-TONE1=$1 TONE2=$2 TONE3=$3
+# A small library of made-up albums. Each song is a test tone whose length
+# (2:30 to 5:50) comes from its name, so lengths look like real ones.
+song() {
+	SECS=$((150 + $(printf '%s' "$2" | cksum | cut -d' ' -f1) % 200))
+	FREQ=$((220 + SECS % 3 * 110))
+	python3 "$ROOT/tools/make_test_music.py" "$1" "$SECS" "$FREQ"
+}
 
 album() {
 	DIR="$WORK/MUSIC/$1"
@@ -20,8 +22,7 @@ album() {
 	N=0
 	for SONG in "$@"; do
 		N=$((N + 1))
-		case $((N % 3)) in 1) T=$TONE1 ;; 2) T=$TONE2 ;; *) T=$TONE3 ;; esac
-		cp "$T" "$DIR/$(printf '%02d' "$N") - $SONG.wav"
+		song "$DIR/$(printf '%02d' "$N") - $SONG.wav" "$SONG"
 	done
 }
 
@@ -34,6 +35,9 @@ album "Midnight Synth" "Neon Rain" "Chrome Hearts" "Night Drive on the Neon High
 album "Road Trip Mixtape" "Open Road" "Gas Station Coffee" "Motel Sign"
 album "Sunday Morning" "Slow Light" "Pancakes" "Window Seat"
 album "Zero Gravity" "Liftoff" "Orbit" "Splashdown"
+# Two singles: songs loose at the top of MUSIC.
+song "$WORK/MUSIC/Paper Planes.wav" "Paper Planes"
+song "$WORK/MUSIC/Rooftop Summer.wav" "Rooftop Summer"
 
 OUT="${XDG_DATA_HOME:-$HOME/.local/share}/love/rc-harness"
 rm -rf "$OUT"

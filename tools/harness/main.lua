@@ -30,10 +30,10 @@ end
 
 -- Frame number -> step (the loop runs at 30 per second). scripts/screenshots.sh
 -- makes nine albums, in this order: After Hours Jazz Club, Backseat Summer,
--- Coastal Drive, Garage Band Demos, Kitchen Radio, Midnight Synth, ...
+-- Coastal Drive, Garage Band Demos, Kitchen Radio, Midnight Synth, ..., then
+-- two singles loose at the top: Paper Planes, Rooftop Summer.
 -- Keys: arrows = D-pad, z = A, x = B, a/s/d/f = L1 (REW) / L2 (STOP) / R2 (PLAY) / R1 (FF).
 local steps = {
-	[10] = function() tap("down") tap("down") end, -- select Coastal Drive
 	[30] = shot("01-library"),
 	[32] = function() tap("right") end, -- open it: its songs as tapes
 	[34] = function() tap("down") end,
@@ -56,8 +56,26 @@ local steps = {
 	[382] = function() tap("down") tap("down") tap("down") end, -- Midnight Synth
 	[400] = function() tap("d") end, -- PLAY: swaps the tape
 	[540] = shot("09-another-tape"),
-	[560] = function() love.event.quit() end,
+	[542] = function() tap("s") for _ = 1, 4 do tap("down") end end, -- library: the single Paper Planes
+	[600] = shot("10-singles"),
+	[602] = function() tap("d") end, -- PLAY: a single is a tape of its own
+	[740] = shot("11-single-playing"),
+	[760] = function() love.event.quit() end,
 }
+
+-- First rest on each of the first five albums for over half a second, the way
+-- someone looks through the box, so their lengths are measured; then go back
+-- up to Coastal Drive. The steps above run after this.
+local REST, DOWNS = 45, 4
+local shifted = {}
+for f, step in pairs(steps) do
+	shifted[f + REST * (DOWNS + 1)] = step
+end
+steps = shifted
+for i = 1, DOWNS do
+	steps[REST * i] = function() tap("down") end
+end
+steps[REST * (DOWNS + 1)] = function() tap("up") tap("up") end -- Coastal Drive
 
 local frame = 0
 local update = love.update
