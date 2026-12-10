@@ -68,6 +68,13 @@ are named `RetroCassette`, so updates install over the earlier version.
 - **Battery:** a short line between EJECT and PLAY on both screens. Its
   length is the charge; it is green, then yellow below 45% and red below 20%.
   While charging, a bright segment runs along it.
+- **Updates, only when you ask:** in the library the hint between the keys
+  rolls up from time to time to "START check update". START asks GitHub for
+  the latest release; if it's newer, the hint shows "v0.3.7 › v0.4.0" and then
+  "A update · B no". A downloads it (the hint counts the percent), unpacks it
+  beside the app and restarts into the new version. The old version is kept
+  until the new one has started, and comes back if it doesn't. Offline, the
+  hint says "offline · install by hand": install from the release as below.
 - **The screen stays on** while the app runs.
 
 MP3, OGG, FLAC and WAV are supported.
@@ -99,6 +106,7 @@ printed on it:
 | L2 (EJECT) | B | Back to the player while a tape is in it; otherwise back up a folder |
 | D-pad left | | Back up a folder |
 | D-pad right | | Open an album to see its songs |
+| START | | Check for a new version (A updates, B says no) |
 
 Select + Start or the Menu button quits.
 
