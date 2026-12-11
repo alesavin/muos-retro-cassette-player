@@ -27,6 +27,7 @@ local Probe = require("lib.probe")
 local Memory = require("lib.memory")
 local Battery = require("lib.battery")
 local Lengths = require("lib.lengths")
+local Update = require("lib.update")
 
 local failures, count = 0, 0
 local function check(name, cond)
@@ -495,6 +496,104 @@ do
 	env.RC_BATTERY_CAPACITY = sys .. "/missing"
 	Battery.SYSFS = tmp .. "/nothing"
 	check("no battery on a desktop", not Battery.find(function(k) return env[k] end) and not Battery.update(1e9) and Battery.level == nil)
+end
+
+
+-- Updates: versions, GitHub's release answer, and a whole check, download and
+-- unpack against file:// addresses (curl reads those like any other).
+do
+	check("version parse", table.concat(Update.parseVersion("v0.3.7"), ".") == "0.3.7" and Update.parseVersion("dev") == nil)
+	check("newer", Update.newer("v0.4.0", "0.3.7") and Update.newer("v0.10.0", "v0.9.9") and not Update.newer("v0.3.7", "0.3.7") and not Update.newer("v0.3.6", "0.3.7"))
+	check("any release is newer than a dev build", Update.newer("v0.1.0", "dev") and not Update.newer("nightly", "0.3.7"))
+	check("version label", Update.label("0.3.7") == "v0.3.7" and Update.label("v0.3.7") == "v0.3.7" and Update.label(nil) == "dev")
+	local json = '{"tag_name":"v0.4.0","assets":[{"name":"notes.txt","uploader":{"login":"x"},"size":12,"digest":"sha256:aa","browser_download_url":"https://x/notes.txt"},'
+		.. '{"name":"RetroCassette-0.4.0.muxapp","uploader":{"login":"x","id":1},"content_type":"application/zip","size":531627,"digest":"sha256:AF02b9",'
+		.. '"download_count":3,"browser_download_url":"https://github.com/a/b/releases/download/v0.4.0/RetroCassette-0.4.0.muxapp"}]}'
+	local r = Update.parseRelease(json)
+	check("release: muxapp asset", r and r.tag == "v0.4.0" and r.size == 531627 and r.sha256 == "AF02b9" and r.url:match("RetroCassette%-0%.4%.0%.muxapp$"))
+	check("release without a muxapp", Update.parseRelease('{"tag_name":"v1.0.0","assets":[]}') == nil and Update.parseRelease("<html>") == nil)
+	check("no updates without the app folder", not Update.new({}):available() and Update.new({}):lines() == nil)
+
+	local u = tmp .. "/upd"
+	local app = u .. "/apps/RetroCassette"
+	sh("mkdir -p '" .. app .. "' '" .. u .. "/build/RetroCassette/game' '" .. u .. "/srv'")
+	local function put(path, text) local h = io.open(path, "wb"); h:write(text); h:close() end
+	put(app .. "/version.txt", "0.3.7\n")
+	put(u .. "/build/RetroCassette/mux_launch.sh", "#!/bin/sh\n")
+	put(u .. "/build/RetroCassette/game/main.lua", "-- new\n")
+	sh("cd '" .. u .. "/build' && zip -qr ../srv/RetroCassette-0.4.0.muxapp RetroCassette")
+	local zip = u .. "/srv/RetroCassette-0.4.0.muxapp"
+	local p = io.popen("sha256sum '" .. zip .. "'"); local sum = p:read("*a"):match("^(%x+)"); p:close()
+	local f = io.open(zip, "rb"); local size = f:seek("end"); f:close()
+	local function release(tag, digest)
+		put(u .. "/srv/latest.json", string.format('{"tag_name":"%s","assets":[{"size":%d,"digest":"sha256:%s","browser_download_url":"file://%s"}]}', tag, size, digest, zip))
+	end
+
+	local clock = 0
+	local function run(up, until_)
+		for _ = 1, 100 do
+			clock = clock + Update.POLL
+			up:update(clock)
+			if until_[up.state] then
+				return up.state
+			end
+			os.execute("sleep 0.05")
+		end
+		return up.state
+	end
+
+	local up = Update.new({ appDir = app, api = "file://" .. u .. "/srv/latest.json" })
+	check("update: available with curl", up:available() and up.current == "0.3.7")
+	check("update: idle says nothing", up:lines() == nil)
+	release("v0.4.0", sum)
+	up:check(clock)
+	check("update: checking line", up.state == "checking" and up:lines()[1][1] == "checking update...")
+	check("update: found", run(up, { found = true, failed = true, offline = true, uptodate = true }) == "found")
+	local l = up:lines()
+	check("update: asks with both versions", l[1][1] == "v0.3.7  ›  v0.4.0" and l[1].color == "amber" and l[2][1] == "A  update  ·  B  no")
+	up:accept(clock)
+	check("update: unpacked, restarting", run(up, { restart = true, failed = true }) == "restart")
+	check("update: new version ready beside the app", io.open(app .. "/data/update/new/RetroCassette/game/main.lua") ~= nil and io.open(app .. "/data/update/ready") ~= nil)
+	clock = clock + Update.RESTART_DELAY
+	up:update(clock)
+	check("update: quits for mux_launch.sh", up.quit == true)
+
+	-- Same version: up to date, then the hint goes back to normal.
+	local up2 = Update.new({ appDir = app, api = "file://" .. u .. "/srv/latest.json" })
+	release("v0.3.7", sum)
+	up2:check(clock)
+	check("update: up to date", run(up2, { uptodate = true, found = true, failed = true, offline = true }) == "uptodate" and up2:lines()[1][1] == "up to date  ·  v0.3.7")
+	up2:update(clock + Update.SHOW.uptodate + 1)
+	check("update: result clears", up2.state == "idle")
+
+	-- A broken download (wrong sha256) is refused and nothing is unpacked.
+	sh("rm -rf '" .. app .. "/data'")
+	release("v0.4.0", string.rep("0", 64))
+	up2:check(clock)
+	run(up2, { found = true, failed = true, offline = true })
+	up2:accept(clock)
+	check("update: bad checksum fails", run(up2, { restart = true, failed = true }) == "failed" and io.open(app .. "/data/update/ready") == nil)
+	check("update: failure keeps the old version", up2:lines()[2][1] == "kept v0.3.7" and up2:lines()[1].color == "red")
+
+	-- Nothing answers: offline.
+	local up3 = Update.new({ appDir = app, api = "file://" .. u .. "/srv/missing.json" })
+	up3:check(clock)
+	check("update: offline", run(up3, { offline = true, found = true, failed = true }) == "offline" and up3:lines()[1][1] == "offline" and up3:lines()[2][1] == "install by hand")
+	local logf = io.open(app .. "/data/update-log.txt"); local logged = logf and logf:read("*a") or ""; if logf then logf:close() end
+	check("update: offline logs why", logged:match("check failed %(exit %d+%): .*curl") ~= nil)
+	check("update: downloads without LÖVE's libraries", up3.fetcher("u", "o", "e"):match("^{ LD_LIBRARY_PATH= ") ~= nil)
+	up3:cancel(clock)
+	check("update: B closes a result", up3.state == "idle")
+
+	-- B while downloading stops it.
+	release("v0.4.0", sum)
+	up3:check(clock)
+	run(up3, { found = true, failed = true, offline = true })
+	up3:cancel(clock)
+	check("update: B says not now", up3.state == "idle")
+
+	-- The folder swap and rollback in mux_launch.sh.
+	check("update: mux_launch.sh swaps and rolls back", os.execute("sh tests/update_swap.sh >/dev/null") == 0)
 end
 
 sh("rm -rf '" .. tmp .. "'")

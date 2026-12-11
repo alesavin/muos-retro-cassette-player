@@ -31,6 +31,17 @@ local TWINS_TAPE_IN = { stop = { "B" }, play = { "A" } }
 local BOX = { 0.10, 0.10, 0.11 }
 local PLAYING = { 0.35, 0.85, 0.30 }
 
+-- The hint between the keys. With more than one line (an update's question,
+-- or "START  check update" after the usual hint) it rolls up to the next line
+-- every ROLL_EVERY seconds, like a split-flap sign.
+local HINT_X, HINT_Y, HINT_LINE = 234, 447, 28
+local ROLL_EVERY, ROLL_TIME = 4, 0.35
+local HINT_COLORS = {
+	plain = { 0.93, 0.88, 0.70, 0.85 },
+	amber = { 0.91, 0.71, 0.30, 1 },
+	red = { 0.91, 0.42, 0.37, 1 },
+}
+
 -- An album's or single's total length, once lib/lengths.lua has measured it.
 local function lengthOf(path)
 	local t = Lengths.get(path)
@@ -59,6 +70,7 @@ function View.new()
 	self.path = false
 	self.moving = false
 	self.keyDepth = {}
+	self.hint = { lines = {}, key = "", index = 1, wait = 0, roll = 0 }
 	return self
 end
 
@@ -70,8 +82,54 @@ local function approach(current, target, rate, dt)
 	return v, true
 end
 
--- keys: how far each key is pressed (0..1), by key name.
-function View:update(dt, browser, keys)
+-- The hint's lines: an update's (lib/update.lua), else the usual one, with
+-- "START  check update" to roll to when updates can be checked.
+local function hintLines(browser, updateLines, canCheck)
+	if updateLines then
+		return updateLines
+	end
+	local e = browser.entries[browser.sel]
+	local open = e and e.kind == "dir" and "  ›  open" or ""
+	local lines = { { "up · down  choose" .. open } }
+	if canCheck then
+		lines[2] = { "START  check update" }
+	end
+	return lines
+end
+
+-- Rolls the hint on. Returns true while it moves or just changed.
+local function updateHint(h, lines, dt)
+	local parts = {}
+	for i, l in ipairs(lines) do
+		parts[i] = l[1] .. (l.bar and string.format("%.3f", l.bar) or "")
+	end
+	local key = table.concat(parts, "\n")
+	if key ~= h.key then
+		local sameStart = h.lines[1] and lines[1] and h.lines[1][1] == lines[1][1] and #h.lines == #lines
+		h.key, h.lines = key, lines
+		if not sameStart then
+			h.index, h.wait, h.roll = 1, 0, 0
+		end
+		h.index = math.min(h.index, #lines)
+		return true
+	end
+	if #lines < 2 then
+		return false
+	end
+	if h.roll > 0 or h.wait >= ROLL_EVERY then
+		h.roll = h.roll + dt / ROLL_TIME
+		if h.roll >= 1 then
+			h.index, h.roll, h.wait = h.index % #lines + 1, 0, 0
+		end
+		return true
+	end
+	h.wait = h.wait + dt
+	return false
+end
+
+-- keys: how far each key is pressed (0..1), by key name. updateLines: what an
+-- update in progress says (nil when none); canCheck: START can check for one.
+function View:update(dt, browser, keys, updateLines, canCheck)
 	if browser.path ~= self.path then
 		-- New folder: show it in place, no scrolling in from elsewhere.
 		self.path = browser.path
@@ -90,6 +148,9 @@ function View:update(dt, browser, keys)
 		local m
 		self.keyDepth[k.name], m = approach(self.keyDepth[k.name] or 0, keys[k.name] or 0, 30, dt)
 		moving = moving or m
+	end
+	if updateHint(self.hint, hintLines(browser, updateLines, canCheck), dt) then
+		moving = true
 	end
 	self.moving = moving
 end
@@ -189,6 +250,41 @@ local function drawNote(text)
 	lg.printf(text, 140, 168, 440, "center")
 end
 
+local function drawHintLine(line, x, y, w)
+	lg.setColor(HINT_COLORS[line.color or "plain"])
+	lg.printf(line[1], x, y, w, "center")
+	if line.bar then
+		local bw = math.min(120, w - 20)
+		local bx = x + (w - bw) / 2
+		lg.setColor(0.23, 0.23, 0.19)
+		lg.rectangle("fill", bx, y + 26, bw, 3, 1, 1)
+		lg.setColor(HINT_COLORS.amber)
+		lg.rectangle("fill", bx, y + 26, bw * line.bar, 3, 1, 1)
+	end
+end
+
+-- The hint, left of the battery line, its letters centred on the keys' symbols.
+-- While it rolls, the line leaving goes up and the next one comes in below.
+function View:drawHint()
+	local h = self.hint
+	local lines = h.lines
+	if #lines == 0 then
+		return
+	end
+	local right = Battery.level and Battery.X - Battery.W / 2 - 6 or 486
+	local w = right - HINT_X
+	lg.setFont(Fonts.get("print", 17))
+	ui.clip(HINT_X, 440, w, 40)
+	local p = h.roll
+	p = p * p * (3 - 2 * p) -- ease in and out
+	local y = HINT_Y - p * HINT_LINE
+	drawHintLine(lines[h.index], HINT_X, y, w)
+	if h.roll > 0 then
+		drawHintLine(lines[h.index % #lines + 1], HINT_X, y + HINT_LINE, w)
+	end
+	ui.setScissor()
+end
+
 -- playing: the path of the song the player is at, or nil when it's empty.
 function View:draw(browser, playing)
 	-- Inside of a box.
@@ -281,12 +377,7 @@ function View:draw(browser, playing)
 	lg.setColor(BOX)
 	lg.rectangle("fill", 0, 438, W, 42)
 	Keys.draw(self.keyDepth, playing and TWINS_TAPE_IN or TWINS)
-	-- The hint, left of the battery line, its letters centred on the keys' symbols.
-	lg.setFont(Fonts.get("print", 17))
-	lg.setColor(0.93, 0.88, 0.70, 0.85)
-	local open = e and e.kind == "dir" and "  ›  open" or ""
-	local right = Battery.level and Battery.X - Battery.W / 2 - 6 or 486
-	lg.printf("up · down  choose" .. open, 234, 447, right - 234, "center")
+	self:drawHint()
 	Battery.draw()
 end
 

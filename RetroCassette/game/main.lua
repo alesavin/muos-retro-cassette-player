@@ -11,6 +11,7 @@ local Scaler = require("lib.scaler")
 local Settings = require("lib.settings")
 local Sfx = require("lib.sfx")
 local Tape = require("lib.tape")
+local Update = require("lib.update")
 local Walkman = require("lib.walkman")
 local fs = require("lib.fs")
 local ui = require("lib.ui")
@@ -20,7 +21,7 @@ local ui = require("lib.ui")
 local KEY_FOR_ACTION = { l1 = "rew", r2 = "play", r1 = "ff", a = "play" }
 
 local screen = "library" -- library | deck
-local deck, browser, library, walkman
+local deck, browser, library, walkman, updater
 local nowPlaying -- path of the song at the tape's current position, or nil
 
 local function clunk()
@@ -70,6 +71,18 @@ end
 -- album to show its songs and D-pad left goes back up. L2 (EJECT) or B goes
 -- back to the player while a tape is in it, otherwise back up too.
 local function libraryAction(action, isRepeat)
+	-- While an update asks or works, A and B answer it.
+	local u = updater.state
+	if (action == "a" or action == "b") and u ~= "idle" then
+		if not isRepeat then
+			if action == "a" then
+				updater:accept(love.timer.getTime())
+			else
+				updater:cancel(love.timer.getTime())
+			end
+		end
+		return
+	end
 	if action == "up" then
 		browser:move(-1, not isRepeat)
 	elseif action == "down" then
@@ -135,6 +148,11 @@ local function onAction(action, isRepeat)
 end
 
 local function onRelease(action)
+	-- START in the library checks for a new version. On release, and not with
+	-- Select held, as Select + Start quits.
+	if action == "start" and screen == "library" and not Input.isDown("select") then
+		updater:check(love.timer.getTime())
+	end
 	local key = KEY_FOR_ACTION[action]
 	if screen == "deck" and key then
 		deck:release(key)
@@ -156,6 +174,8 @@ function love.load()
 	deck:setVolume(1) -- the device's volume buttons set the level
 	walkman = Walkman.new()
 	library = LibraryView.new()
+	updater = Update.new({ appDir = os.getenv("RC_APP_DIR"), api = os.getenv("RC_UPDATE_API") })
+	updater:started()
 
 	browser = Browser.new(fs.musicRoots())
 	local last = Settings.values.lastDir
@@ -204,7 +224,17 @@ function love.update(dt)
 		keys = keys,
 		head = deck:headPosition(),
 	})
-	library:update(dt, browser, libraryKeys())
+	if updater:update(love.timer.getTime()) then
+		Frame.invalidate()
+	end
+	if updater.quit then
+		love.event.quit(Update.RESTART) -- mux_launch.sh installs the new version and starts it
+	end
+	local lkeys = libraryKeys()
+	if updater.state == "downloading" or updater.state == "installing" or updater.state == "restart" then
+		lkeys.play = 1 -- PLAY stays down while the new version is recorded
+	end
+	library:update(dt, browser, lkeys, updater:lines(), updater:available())
 	Sfx.update(deck)
 	local moving = screen == "deck" and walkman:isMoving() or screen == "library" and library:isMoving()
 	-- The library marks the song playing, so it changes when the tape moves on.

@@ -20,6 +20,8 @@ rm -rf "$STAGE/$APP/data"
 rm -f "$STAGE/$APP/bin/README.md"
 chmod +x "$STAGE/$APP/mux_launch.sh"
 cp "$ROOT/LICENSE" "$STAGE/$APP/LICENSE"
+# The app reads its version from here to know when a release is newer.
+echo "$VERSION" >"$STAGE/$APP/version.txt"
 
 mkdir -p "$ROOT/dist"
 rm -f "$OUT"
