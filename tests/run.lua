@@ -579,6 +579,9 @@ do
 	local up3 = Update.new({ appDir = app, api = "file://" .. u .. "/srv/missing.json" })
 	up3:check(clock)
 	check("update: offline", run(up3, { offline = true, found = true, failed = true }) == "offline" and up3:lines()[1][1] == "offline" and up3:lines()[2][1] == "install by hand")
+	local logf = io.open(app .. "/data/update-log.txt"); local logged = logf and logf:read("*a") or ""; if logf then logf:close() end
+	check("update: offline logs why", logged:match("check failed %(exit %d+%): .*curl") ~= nil)
+	check("update: downloads without LÖVE's libraries", up3.fetcher("u", "o", "e"):match("^{ LD_LIBRARY_PATH= ") ~= nil)
 	up3:cancel(clock)
 	check("update: B closes a result", up3.state == "idle")
 

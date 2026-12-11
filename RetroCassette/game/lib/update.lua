@@ -124,19 +124,62 @@ function Update.new(opts)
 	return self
 end
 
--- curl, or wget when there's no curl; nil when neither can be run.
+-- Where TLS certificates usually are; handed to curl and wget in case theirs
+-- were built to look elsewhere.
+Update.CA_FILES = {
+	"/etc/ssl/certs/ca-certificates.crt",
+	"/etc/pki/tls/certs/ca-bundle.crt",
+	"/etc/ssl/cert.pem",
+}
+
+-- A command that downloads url to out: curl, then wget if curl fails, with
+-- LD_LIBRARY_PATH cleared (mux_launch.sh points it at LÖVE's own libraries,
+-- which the system's curl must not load). Errors go to err. Nil when neither
+-- can be run.
 function Update:findFetcher()
-	if ok(self.exec("command -v curl >/dev/null 2>&1")) then
-		return function(url, out)
-			return "curl -fsSL --connect-timeout 10 -o " .. quote(out) .. " " .. quote(url)
+	local tools = {}
+	for _, t in ipairs({ "curl", "wget" }) do
+		if ok(self.exec("command -v " .. t .. " >/dev/null 2>&1")) then
+			tools[#tools + 1] = t
 		end
 	end
-	if ok(self.exec("command -v wget >/dev/null 2>&1")) then
-		return function(url, out)
-			return "wget -q -T 10 -O " .. quote(out) .. " " .. quote(url)
+	if #tools == 0 then
+		return nil
+	end
+	local env = "LD_LIBRARY_PATH="
+	for _, f in ipairs(Update.CA_FILES) do
+		if exists(f) then
+			env = env .. " SSL_CERT_FILE=" .. quote(f) .. " CURL_CA_BUNDLE=" .. quote(f)
+			break
 		end
 	end
-	return nil
+	return function(url, out, err)
+		local cmds = {}
+		for _, t in ipairs(tools) do
+			if t == "curl" then
+				cmds[#cmds + 1] = env .. " curl -fsSL --connect-timeout 10 -o " .. quote(out) .. " " .. quote(url) .. " 2>>" .. quote(err)
+			else
+				cmds[#cmds + 1] = env .. " wget -q -T 10 -O " .. quote(out) .. " " .. quote(url) .. " 2>>" .. quote(err)
+			end
+		end
+		return "{ " .. table.concat(cmds, " || ") .. "; }"
+	end
+end
+
+-- Adds a line to data/update-log.txt (kept across runs, unlike log.txt).
+function Update:log(msg)
+	local f = io.open(fs.join(self.appDir, "data/update-log.txt"), "ab")
+	if f then
+		f:write(os.date("%Y-%m-%d %H:%M:%S "), msg, "\n")
+		f:close()
+	end
+end
+
+-- What a failed download said, for the log.
+function Update:errorText(name)
+	local s = readAll(self:path(name .. ".err")) or ""
+	s = s:gsub("%s+", " ")
+	return s:sub(-300)
 end
 
 -- Whether START can check: on the device, with a way to download.
@@ -184,7 +227,9 @@ function Update:check(now)
 		return
 	end
 	os.remove(self:path("release.json"))
-	self:spawn("check", self.fetcher(self.api, self:path("release.json")))
+	self.exec("mkdir -p " .. quote(self.dir))
+	os.remove(self:path("check.err"))
+	self:spawn("check", self.fetcher(self.api, self:path("release.json"), self:path("check.err")))
 	self:set("checking", now)
 end
 
@@ -194,7 +239,8 @@ function Update:accept(now)
 		return
 	end
 	self.received = 0
-	self:spawn("download", self.fetcher(self.release.url, self:path("new.muxapp")))
+	os.remove(self:path("download.err"))
+	self:spawn("download", self.fetcher(self.release.url, self:path("new.muxapp"), self:path("download.err")))
 	self:set("downloading", now)
 end
 
@@ -218,6 +264,7 @@ function Update:unpack(now)
 	local zip = self:path("new.muxapp")
 	local r = self.release
 	if r.size and fileSize(zip) ~= r.size then
+		self:log("download has " .. fileSize(zip) .. " bytes, expected " .. r.size)
 		return self:fail(now)
 	end
 	if r.sha256 then
@@ -228,11 +275,12 @@ function Update:unpack(now)
 		end
 		local sum = out:match("^(%x+)")
 		if sum and sum:lower() ~= r.sha256:lower() then
+			self:log("download's sha256 doesn't match the release")
 			return self:fail(now)
 		end
 	end
 	local new = self:path("new")
-	self:spawn("unpack", "rm -rf " .. quote(new) .. " && mkdir -p " .. quote(new) .. " && unzip -q " .. quote(zip) .. " -d " .. quote(new))
+	self:spawn("unpack", "rm -rf " .. quote(new) .. " && mkdir -p " .. quote(new) .. " && unzip -q " .. quote(zip) .. " -d " .. quote(new) .. " 2>" .. quote(self:path("unpack.err")))
 	self:set("installing", now)
 end
 
@@ -261,8 +309,10 @@ function Update:update(now)
 				local json = code == 0 and readAll(self:path("release.json"))
 				local r = json and Update.parseRelease(json)
 				if not json then
+					self:log("check failed (exit " .. code .. "): " .. self:errorText("check"))
 					self:set("offline", now)
 				elseif not r then
+					self:log("no .muxapp in the latest release")
 					self:set("failed", now)
 				elseif Update.newer(r.tag, self.current) then
 					self.release = r
@@ -274,6 +324,7 @@ function Update:update(now)
 				if code == 0 then
 					self:unpack(now)
 				else
+					self:log("download failed (exit " .. code .. "): " .. self:errorText("download"))
 					self:fail(now)
 				end
 			elseif s == "installing" then
@@ -283,11 +334,14 @@ function Update:update(now)
 					if f then
 						f:write(self.release.tag, "\n")
 						f:close()
+						self:log("ready to install " .. self.release.tag)
 						self:set("restart", now)
 					else
+						self:log("can't write data/update/ready")
 						self:fail(now)
 					end
 				else
+					self:log("unpack failed (exit " .. code .. "): " .. self:errorText("unpack"))
 					self:fail(now)
 				end
 			end
