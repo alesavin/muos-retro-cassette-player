@@ -33,9 +33,10 @@ local PLAYING = { 0.35, 0.85, 0.30 }
 
 -- The hint between the keys. With more than one line (an update's question,
 -- or "START  check update" after the usual hint) it rolls up to the next line
--- every ROLL_EVERY seconds, like a split-flap sign.
+-- after ROLL_EVERY seconds (or the line's own hold), like a split-flap sign.
 local HINT_X, HINT_Y, HINT_LINE = 234, 447, 28
 local ROLL_EVERY, ROLL_TIME = 4, 0.35
+local CHOOSE_HOLD = 15 -- the usual hint stays this long before "START  check update" rolls in
 local HINT_COLORS = {
 	plain = { 0.93, 0.88, 0.70, 0.85 },
 	amber = { 0.91, 0.71, 0.30, 1 },
@@ -90,7 +91,7 @@ local function hintLines(browser, updateLines, canCheck)
 	end
 	local e = browser.entries[browser.sel]
 	local open = e and e.kind == "dir" and "  ›  open" or ""
-	local lines = { { "up · down  choose" .. open } }
+	local lines = { { "up · down  choose" .. open, hold = CHOOSE_HOLD } }
 	if canCheck then
 		lines[2] = { "START  check update" }
 	end
@@ -116,7 +117,7 @@ local function updateHint(h, lines, dt)
 	if #lines < 2 then
 		return false
 	end
-	if h.roll > 0 or h.wait >= ROLL_EVERY then
+	if h.roll > 0 or h.wait >= (lines[h.index].hold or ROLL_EVERY) then
 		h.roll = h.roll + dt / ROLL_TIME
 		if h.roll >= 1 then
 			h.index, h.roll, h.wait = h.index % #lines + 1, 0, 0

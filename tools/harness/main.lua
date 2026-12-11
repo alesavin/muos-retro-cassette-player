@@ -64,16 +64,16 @@ local steps = {
 	[742] = function() tap("s") for _ = 1, 6 do tap("up") end tap("right") tap("right") end, -- Garage Band Demos / Rehearsals
 	[750] = shot("12-nested"), -- under 0.5 s: lengths known from Garage Band Demos' measurement
 	-- Updates (scripts/screenshots.sh serves a v9.9.9 release from a folder):
-	-- the hint rolls up to "START  check update" after 4 s.
-	[1003] = shot("13a-hint-rolling"),
-	[1030] = shot("13-hint-start"),
-	[1032] = function() tap("space") end, -- START: check
-	[1033] = shot("14-checking"),
-	[1060] = shot("15-found"),
-	[1330] = shot("15b-found-answer"), -- rolled to "A  update  ·  B  no"
-	[1332] = function() tap("z") end, -- A: download, unpack, then the app quits with 42
-	[1334] = shot("16-updating"),
-	[1400] = function() love.event.quit() end,
+	-- the hint rolls up to "START  check update" after 15 s.
+	[1648] = shot("13a-hint-rolling"),
+	[1690] = shot("13-hint-start"),
+	[1692] = function() tap("space") end, -- START: check
+	[1693] = shot("14-checking"),
+	[1720] = shot("15-found"),
+	[1990] = shot("15b-found-answer"), -- rolled to "A  update  ·  B  no"
+	[1992] = function() tap("z") end, -- A: download, unpack, then the app quits with 42
+	[1994] = shot("16-updating"),
+	[2060] = function() love.event.quit() end,
 }
 
 -- First rest on each of the first five albums for over half a second, the way

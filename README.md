@@ -69,7 +69,7 @@ are named `RetroCassette`, so updates install over the earlier version.
   length is the charge; it is green, then yellow below 45% and red below 20%.
   While charging, a bright segment runs along it.
 - **Updates, only when you ask:** in the library the hint between the keys
-  rolls up from time to time to "START check update". START asks GitHub for
+  rolls up every 15 seconds to "START check update" for 4 seconds. START asks GitHub for
   the latest release; if it's newer, the hint shows "v0.3.7 › v0.4.0" and then
   "A update · B no". A downloads it (the hint counts the percent), unpacks it
   beside the app and restarts into the new version. The old version is kept
