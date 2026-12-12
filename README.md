@@ -71,11 +71,11 @@ are named `RetroCassette`, so updates install over the earlier version.
 - **The version** is pencilled small in the library's top-right corner.
 - **Updates, only when you ask:** in the library the hint between the keys
   rolls up every 15 seconds to "START check update" for 4 seconds. START asks GitHub for
-  the latest release; if it's newer, the hint shows "v0.3.7 › v0.4.0" and then
+  the latest release; if it's newer, the hint shows "v0.4.0 › v0.4.1" and then
   "A update · B no". A downloads it (the hint counts the percent), unpacks it
   beside the app and restarts into the new version. The old version is kept
   until the new one has started, and comes back if it doesn't. Offline, the
-  hint says "offline · install by hand": install from the release as below.
+  hint says "offline · install by hand": install from the release as below (see [Updating](#updating)).
 - **The screen stays on** while the app runs.
 
 MP3, OGG, FLAC and WAV are supported.
@@ -136,6 +136,17 @@ Made for muOS 2606 (Andromeda).
 2. Copy the `.muxapp` to the `ARCHIVE` folder at the top of the SD card
    (`SD1/ARCHIVE/`) and install it with Applications → Archive Manager.
 3. Start **Retro Cassette Player** from the Applications menu.
+
+### Updating
+
+From 0.4.0 on, the app updates itself over Wi-Fi: in the library press
+**START**, and if a newer release exists the hint between the keys shows
+"v0.4.0 › v0.4.1", then "A update · B no". **A** downloads it, checks it
+against the release's sha256, installs it and restarts the app. Settings are
+kept, and if the new version doesn't start the old one comes back. Without
+Wi-Fi the hint says "offline": install the new `.muxapp` by hand as above.
+Versions before 0.4.0 can't update themselves, so install 0.4.0 or later by
+hand once. Each update is noted in `RetroCassette/data/update-log.txt`.
 
 The app runs on the LÖVE runtime that muOS ships with its built-in 2048 Plus
 app, so nothing extra needs installing. A runtime copied into
