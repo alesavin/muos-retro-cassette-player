@@ -68,6 +68,7 @@ are named `RetroCassette`, so updates install over the earlier version.
 - **Battery:** a short line between EJECT and PLAY on both screens. Its
   length is the charge; it is green, then yellow below 45% and red below 20%.
   While charging, a bright segment runs along it.
+- **The version** is pencilled small in the library's top-right corner.
 - **Updates, only when you ask:** in the library the hint between the keys
   rolls up every 15 seconds to "START check update" for 4 seconds. START asks GitHub for
   the latest release; if it's newer, the hint shows "v0.3.7 › v0.4.0" and then

@@ -176,6 +176,7 @@ function love.load()
 	library = LibraryView.new()
 	updater = Update.new({ appDir = os.getenv("RC_APP_DIR"), api = os.getenv("RC_UPDATE_API") })
 	updater:started()
+	library.version = updater.current and Update.label(updater.current) -- shown in the library's corner
 
 	browser = Browser.new(fs.musicRoots())
 	local last = Settings.values.lastDir
