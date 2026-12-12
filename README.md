@@ -128,7 +128,7 @@ Set `RC_MUSIC_DIR` to use a different folder.
 
 Made for muOS 2606 (Andromeda).
 
-1. Download `RetroCassette-<version>.muxapp` from the [Releases](https://github.com/alesavin/muos-retro-cassette-player/releases) page, or build it with `scripts/package.sh <version>`.
+1. Download `RetroCassette-<version>.muxapp` from the [Releases](https://github.com/alesavin/muos-retro-cassette-player/releases) page (what changed is in [CHANGELOG.md](CHANGELOG.md)), or build it with `scripts/package.sh <version>`.
 2. Copy the `.muxapp` to the `ARCHIVE` folder at the top of the SD card
    (`SD1/ARCHIVE/`) and install it with Applications → Archive Manager.
 3. Start **Retro Cassette Player** from the Applications menu.
@@ -201,10 +201,11 @@ RetroCassette/            what gets installed on the device
     lib/settings.lua      settings file (last folder)
     lib/update.lua        checks GitHub releases and downloads an update (START, then A)
     lib/scaler.lua        720x480 canvas scaled to the screen
-scripts/                  package.sh, screenshots.sh
+scripts/                  package.sh, screenshots.sh, changelog.sh (release notes)
 tests/run.lua             headless tests
 tests/update_swap.sh      the launcher's update swap and rollback, with a fake LÖVE
-.github/workflows/        Test (every pull request) and Release (builds the .muxapp)
+.github/workflows/        Test (every pull request) and Release (builds the .muxapp, notes from CHANGELOG.md)
+CHANGELOG.md              a few bullets per release, copied into the GitHub release
 tools/                    screenshot harness and test music generator
 ```
 

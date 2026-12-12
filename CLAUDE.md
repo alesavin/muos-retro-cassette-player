@@ -15,6 +15,7 @@ library spine and the cassette in the player.
 - `luajit tests/run.lua`: headless tests (LÖVE APIs are stubbed). Run after any change to `fs`, `browser`, `style`, `tape`, `deck`, `update` or `mux_launch.sh` (it also runs `tests/update_swap.sh`, the launcher's update swap and rollback).
 - `scripts/screenshots.sh`: runs the real app under xvfb with scripted input and writes PNGs to `~/.local/share/love/rc-harness/`. Look at them after any drawing change.
 - `scripts/package.sh <version>`: builds `dist/RetroCassette-<version>.muxapp`.
+- `scripts/changelog.sh <version>`: prints that version's bullets from `CHANGELOG.md`; the Release workflow puts them at the top of the GitHub release and stops if they're missing.
 - Syntax check: `for f in $(find RetroCassette tests tools -name '*.lua'); do luajit -bl "$f" >/dev/null; done`
 
 ## Conventions
@@ -30,4 +31,5 @@ library spine and the cassette in the player.
 - Never read a whole song file into a Lua string: LÖVE 11 already holds a playing song whole. Songs load through `lib/loader.lua` (1 MB pieces into one LÖVE buffer, on a thread) after `lib/memory.lua` says they fit; lengths come from `lib/probe.lua` (headers only).
 - Don't commit LÖVE binaries (`RetroCassette/bin/`) or `RetroCassette/data/`.
 - Updates: `lib/update.lua` only checks when START is pressed in the library, and only installs after A. It unpacks into `data/update/new` and quits with code 42; `mux_launch.sh` swaps the folders and keeps the old one in `data/previous` until the new one has started. All update text lives in the library's hint between the keys.
+- Releases: before releasing a version, add a `## <version>` section to the top of `CHANGELOG.md` with a few short bullets of what changed since the previous release (laconic, user-facing). The rest of the release text lives in `.github/workflows/release.yml`.
 - Never rename the `RetroCassette` folder or package: muOS identifies the app by its folder, so a new name installs a second copy beside the old one. The displayed name lives in `mux_lang.ini`.

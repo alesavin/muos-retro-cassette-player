@@ -1,0 +1,30 @@
+# Changelog
+
+A few short bullets per release, newest first. The release workflow copies the
+section for the version it builds into the GitHub release, and refuses to
+release a version that has no section here.
+
+## 0.4.1
+
+- The version is pencilled small in the library's top-right corner
+- README: how to update over Wi-Fi
+
+## 0.4.0
+
+- Updates over Wi-Fi: START in the library checks, A installs, the old version comes back if the new one doesn't start
+
+## 0.3.7
+
+- Folder lengths at any depth
+- Singles never show a track number
+
+## 0.3.6
+
+- Singles, and album lengths in the library
+- Quicker fast forward
+
+## 0.3.5
+
+- Music keeps playing while you browse the library; EJECT moves between screens
+- Battery as a short coloured line in the key row on both screens
+- MENU or SELECT+START quits

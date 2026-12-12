@@ -1,5 +1,7 @@
 # Builds the .muxapp and attaches it to a GitHub release. Runs when a v* tag is
 # pushed, or by hand from the Actions tab with a version (the tag is created then).
+# The release notes start with that version's section of CHANGELOG.md; without one
+# the release stops before anything is published.
 name: Release
 
 on:
@@ -20,12 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Run tests
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q luajit
-          luajit tests/run.lua
-
       - name: Pick version
         id: version
         env:
@@ -33,6 +29,34 @@ jobs:
         run: |
           v="${INPUT_VERSION:-${GITHUB_REF_NAME#v}}"
           echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Write release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          {
+            echo "**What's new**"
+            echo
+            scripts/changelog.sh "$VERSION"
+            echo
+            cat <<'NOTES'
+          For muOS 2606 (Andromeda). Copy the `.muxapp` to the `ARCHIVE` folder at the top of
+          your SD card (`SD1/ARCHIVE/`) and install it with Applications → Archive Manager.
+          It uses the LÖVE runtime that muOS ships with 2048 Plus, so nothing else needs installing.
+          Switch the device off before taking an SD card out to add music, or restart it afterwards.
+
+          **Already on 0.4.0 or later?** Update over Wi-Fi instead: in the library press START,
+          then A when the hint shows the new version. The app downloads it, installs it and restarts.
+          Without Wi-Fi the hint says "offline": install by hand as above.
+          NOTES
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Run tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q luajit
+          luajit tests/run.lua
 
       - name: Build package
         run: scripts/package.sh "${{ steps.version.outputs.version }}"
@@ -43,12 +67,4 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Retro Cassette Player ${{ steps.version.outputs.version }}
           files: dist/*.muxapp
-          body: |
-            For muOS 2606 (Andromeda). Copy the `.muxapp` to the `ARCHIVE` folder at the top of
-            your SD card (`SD1/ARCHIVE/`) and install it with Applications → Archive Manager.
-            It uses the LÖVE runtime that muOS ships with 2048 Plus, so nothing else needs installing.
-            Switch the device off before taking an SD card out to add music, or restart it afterwards.
-
-            **Already on 0.4.0 or later?** Update over Wi-Fi instead: in the library press START,
-            then A when the hint shows the new version. The app downloads it, installs it and restarts.
-            Without Wi-Fi the hint says "offline": install by hand as above.
+          body_path: release-notes.md
