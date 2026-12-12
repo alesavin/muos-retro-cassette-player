@@ -44,6 +44,16 @@ song "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019/Take Two.wav" "Take Two"
 song "$WORK/MUSIC/Paper Planes.wav" "Paper Planes"
 song "$WORK/MUSIC/Rooftop Summer.wav" "Rooftop Summer"
 
+# A newer release to update to, served from a folder (curl reads file:// too).
+mkdir -p "$WORK/app/game" "$WORK/srv/build/RetroCassette/game"
+echo 0.3.7 >"$WORK/app/version.txt"
+echo "#!/bin/sh" >"$WORK/srv/build/RetroCassette/mux_launch.sh"
+echo "-- new" >"$WORK/srv/build/RetroCassette/game/main.lua"
+head -c 3000000 /dev/urandom >"$WORK/srv/build/RetroCassette/game/padding.bin"
+(cd "$WORK/srv/build" && zip -qr ../new.muxapp RetroCassette)
+SIZE=$(wc -c <"$WORK/srv/new.muxapp" | tr -d ' ')
+printf '{"tag_name":"v9.9.9","assets":[{"size":%s,"browser_download_url":"file://%s"}]}' "$SIZE" "$WORK/srv/new.muxapp" >"$WORK/srv/latest.json"
+
 OUT="${XDG_DATA_HOME:-$HOME/.local/share}/love/rc-harness"
 rm -rf "$OUT"
 
@@ -53,6 +63,7 @@ echo Discharging >"$WORK/status"
 
 # RC_SD1_MOUNT: show the test folder as if it were on the first SD card.
 GAME="$ROOT/RetroCassette/game" RC_MUSIC_DIR="$WORK/MUSIC" RC_SD1_MOUNT="$WORK" RC_BATTERY_CAPACITY="$WORK/capacity" ALSOFT_DRIVERS=null \
+	RC_APP_DIR="$WORK/app" RC_UPDATE_API="file://$WORK/srv/latest.json" \
 	xvfb-run -a -s "-screen 0 720x480x24" love "$ROOT/tools/harness" 2>&1 | grep -v '^ALSA' || true
 
 ls "$OUT"/*.png
