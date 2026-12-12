@@ -46,7 +46,7 @@ song "$WORK/MUSIC/Rooftop Summer.wav" "Rooftop Summer"
 
 # A newer release to update to, served from a folder (curl reads file:// too).
 mkdir -p "$WORK/app/game" "$WORK/srv/build/RetroCassette/game"
-echo 0.3.7 >"$WORK/app/version.txt"
+echo vX.Y.Z >"$WORK/app/version.txt" # what README screenshots show in the corner
 echo "#!/bin/sh" >"$WORK/srv/build/RetroCassette/mux_launch.sh"
 echo "-- new" >"$WORK/srv/build/RetroCassette/game/main.lua"
 head -c 3000000 /dev/urandom >"$WORK/srv/build/RetroCassette/game/padding.bin"

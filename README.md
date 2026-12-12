@@ -17,7 +17,7 @@ From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 
 The handheld's own screen bezel acts as the player body, so the cassette
 fills the screen, and the transport keys sit on the bottom edge, right above
-the shoulder buttons. There are no on-screen icons or readouts, apart from a
+the shoulder buttons. There are no on-screen icons or overlays, apart from a
 small battery line between the keys: you can tell what the player is doing
 the way you would with a real one, from the keys that are pressed down, the
 turning reels, how much tape is on each reel and the play head against the
@@ -28,7 +28,7 @@ Each tape's shell, label paper, stripes, handwriting and ink come from its
 album's name, and the cassette in the player matches its spine in the box.
 
 Built with [LÖVE](https://love2d.org) 11.x (Lua). The app's folder and package
-are named `RetroCassette`, so updates install over the earlier version.
+are named `RetroCassette`, so a new version installs over the earlier one.
 
 ## How it works
 
@@ -70,13 +70,8 @@ are named `RetroCassette`, so updates install over the earlier version.
   length is the charge; it is green, then yellow below 45% and red below 20%.
   While charging, a bright segment runs along it.
 - **The version** is pencilled small in the library's top-right corner.
-- **Updates, only when you ask:** in the library the hint between the keys
-  rolls up every 15 seconds to "START check update" for 4 seconds. START asks GitHub for
-  the latest release; if it's newer, the hint shows "v0.4.0 › v0.4.1" and then
-  "A update · B no". A downloads it (the hint counts the percent), unpacks it
-  beside the app and restarts into the new version. The old version is kept
-  until the new one has started, and comes back if it doesn't. Offline, the
-  hint says "offline", then "install by hand": install from the release as below (see [Updating](#updating)).
+- **Updates, only when you ask:** every 15 seconds the library's hint rolls up
+  to "START check update" for 4 seconds. See [Updating](#updating).
 - **The screen stays on** while the app runs.
 
 MP3, OGG, FLAC and WAV are supported.
@@ -140,14 +135,15 @@ Made for muOS 2606 (Andromeda).
 
 ### Updating
 
-From 0.4.0 on, the app updates itself over Wi-Fi: in the library press
-**START**, and if a newer release exists the hint between the keys shows
-"v0.4.0 › v0.4.1", then "A update · B no". **A** downloads it, checks it
-against the release's sha256, installs it and restarts the app. Settings are
-kept, and if the new version doesn't start the old one comes back. Without
-Wi-Fi the hint says "offline": install the new `.muxapp` by hand as above.
+From 0.4.0 on, the app updates itself over Wi-Fi, but only when you ask: in
+the library press **START**. If a newer release exists, the hint between the
+keys shows your version and the new one, then "A update · B no". **A**
+downloads it (the hint counts the percent), checks it against the release's
+sha256, installs it and restarts the app. Settings are kept, and if the new
+version doesn't start the old one comes back. Without Wi-Fi the hint says
+"offline", then "install by hand": install the new `.muxapp` as above.
 Versions before 0.4.0 can't update themselves, so install 0.4.0 or later by
-hand once. Each update is noted in `RetroCassette/data/update-log.txt`.
+hand once.
 
 The app runs on the LÖVE runtime that muOS ships with its built-in 2048 Plus
 app, so nothing extra needs installing. A runtime copied into
