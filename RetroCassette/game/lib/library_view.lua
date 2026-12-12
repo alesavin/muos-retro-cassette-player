@@ -373,12 +373,6 @@ function View:draw(browser, playing)
 		note = string.format("%d of %d", browser.sel, #entries)
 	end
 	drawBoxLabel(ui.safe(box), note)
-	-- The app's version, pencilled small in the box's top-right corner.
-	if self.version then
-		lg.setFont(Fonts.get("pen", 16))
-		lg.setColor(0.80, 0.76, 0.68, 0.55)
-		lg.printf(self.version, W - 220, 12, 204, "right")
-	end
 
 	-- Bottom edge: the keys, and the D-pad's part between them.
 	lg.setColor(BOX)
