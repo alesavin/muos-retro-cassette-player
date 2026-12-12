@@ -48,3 +48,7 @@ jobs:
             your SD card (`SD1/ARCHIVE/`) and install it with Applications → Archive Manager.
             It uses the LÖVE runtime that muOS ships with 2048 Plus, so nothing else needs installing.
             Switch the device off before taking an SD card out to add music, or restart it afterwards.
+
+            **Already on 0.4.0 or later?** Update over Wi-Fi instead: in the library press START,
+            then A when the hint shows the new version. The app downloads it, installs it and restarts.
+            Without Wi-Fi the hint says "offline": install by hand as above.
