@@ -593,7 +593,14 @@ do
 	check("update: B says not now", up3.state == "idle")
 
 	-- The folder swap and rollback in mux_launch.sh.
-	check("update: mux_launch.sh swaps and rolls back", os.execute("sh tests/update_swap.sh >/dev/null") == 0)
+	local swap = io.popen("sh tests/update_swap.sh 2>&1; echo \"exit=$?\"")
+	local out = swap:read("*a")
+	swap:close()
+	local swapOk = out:match("exit=0%s*$") ~= nil
+	if not swapOk then
+		io.write(out)
+	end
+	check("update: mux_launch.sh swaps and rolls back", swapOk)
 end
 
 sh("rm -rf '" .. tmp .. "'")
