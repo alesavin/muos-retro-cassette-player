@@ -7,6 +7,7 @@ other as the album plays.
 
 **[⬇ Download the latest release](https://github.com/alesavin/muos-retro-cassette-player/releases/latest)**:
 a `.muxapp` for muOS 2606, installed with the Archive Manager ([how to install](#install-on-a-device)).
+From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 
 | Playing Midnight Synth | Playing a song from Coastal Drive |
 | --- | --- |
@@ -75,7 +76,7 @@ are named `RetroCassette`, so updates install over the earlier version.
   "A update · B no". A downloads it (the hint counts the percent), unpacks it
   beside the app and restarts into the new version. The old version is kept
   until the new one has started, and comes back if it doesn't. Offline, the
-  hint says "offline · install by hand": install from the release as below (see [Updating](#updating)).
+  hint says "offline", then "install by hand": install from the release as below (see [Updating](#updating)).
 - **The screen stays on** while the app runs.
 
 MP3, OGG, FLAC and WAV are supported.
@@ -152,12 +153,11 @@ The app runs on the LÖVE runtime that muOS ships with its built-in 2048 Plus
 app, so nothing extra needs installing. A runtime copied into
 `RetroCassette/bin/` takes priority (see [RetroCassette/bin/README.md](RetroCassette/bin/README.md)).
 While the app is open the device won't go to sleep, so music keeps playing.
-Output from the app goes to `RetroCassette/data/log.txt`, and settings are kept
-in `RetroCassette/data/`.
+Output from the app goes to `RetroCassette/data/log.txt`, updates are noted in
+`RetroCassette/data/update-log.txt`, and settings are kept in `RetroCassette/data/`.
 
-> **Not yet tested on hardware.** The launcher and archive layout follow the
-> muOS 2606 source (its own LÖVE app and archive installer), but they still need
-> to be checked on a real device. L2/R2 are read as analog triggers, and A/B can come out swapped
+> **Hardware:** the app, START and the Wi-Fi update have been run on a muOS
+> 2606 device. L2/R2 are read as analog triggers, and A/B can come out swapped
 > depending on the device's controller mapping.
 
 ## Develop on a desktop
@@ -169,7 +169,7 @@ RC_MUSIC_DIR=~/Music love RetroCassette/game
 Checks:
 
 ```sh
-luajit tests/run.lua       # file listing, browser, styles, tape timeline and transport logic, LÖVE stubbed out
+luajit tests/run.lua       # file listing, browser, styles, tape timeline, transport logic and updates (with the launcher's swap), LÖVE stubbed out
 scripts/screenshots.sh     # runs the real app headless and saves screenshots (needs love, xvfb-run, python3)
 ```
 
@@ -177,7 +177,8 @@ scripts/screenshots.sh     # runs the real app headless and saves screenshots (n
 
 ```
 RetroCassette/            what gets installed on the device
-  mux_launch.sh           muOS launcher (ICON / GRID headers)
+  mux_launch.sh           muOS launcher (ICON / GRID headers); installs a downloaded update
+  version.txt             the version, written by package.sh (not in the repo)
   mux_lang.ini            name and help text for the Applications menu
   glyph/retrocassette.svg icon for the Applications menu
   game/                   LÖVE project
@@ -202,9 +203,12 @@ RetroCassette/            what gets installed on the device
     lib/input.lua         gamepad + keyboard to actions, key repeat
     lib/sfx.lua           generated hiss, winding whir and key clunk
     lib/settings.lua      settings file (last folder)
+    lib/update.lua        checks GitHub releases and downloads an update (START, then A)
     lib/scaler.lua        720x480 canvas scaled to the screen
 scripts/                  package.sh, screenshots.sh
 tests/run.lua             headless tests
+tests/update_swap.sh      the launcher's update swap and rollback, with a fake LÖVE
+.github/workflows/        Test (every pull request) and Release (builds the .muxapp)
 tools/                    screenshot harness and test music generator
 ```
 
