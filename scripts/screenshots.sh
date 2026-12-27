@@ -29,17 +29,23 @@ album() {
 album "After Hours Jazz Club" "Smoke Rings" "Blue Note Boulevard" "Last Call"
 album "Backseat Summer" "Sunburn" "Ice Cream Truck" "Fireflies"
 album "Coastal Drive" "Morning Tide" "Salt and Sun" "Lighthouse" "Harbour Lights" "Last Ferry Home"
-album "Garage Band Demos" "Three Chords" "Feedback Loop" "Basement Tapes"
-album "Kitchen Radio" "Toast and Jam" "Sunday Paper" "Kettle Song"
+album "Garage Band Demos and Other Loud Mistakes" "Three Chords" "Feedback Loop" "Basement Tapes"
+# Hour-long songs, so the README's box shows a long length beside a long name.
+mkdir -p "$WORK/MUSIC/Kitchen Radio"
+N=0
+for SECS in 3904 4127 4218; do
+	N=$((N + 1))
+	python3 "$ROOT/tools/make_test_music.py" "$WORK/MUSIC/Kitchen Radio/0$N - Sunday $N.wav" "$SECS"
+done
 album "Midnight Synth" "Neon Rain" "Chrome Hearts" "Night Drive on the Neon Highway (Extended Version)" "Laser Grid"
 album "Road Trip Mixtape" "Open Road" "Gas Station Coffee" "Motel Sign"
 album "Sunday Morning" "Slow Light" "Pancakes" "Window Seat"
 album "Zero Gravity" "Liftoff" "Orbit" "Splashdown"
-# Folders inside a folder: their songs count towards Garage Band Demos' length.
-mkdir -p "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019"
-song "$WORK/MUSIC/Garage Band Demos/Rehearsals/Warm Up.wav" "Warm Up"
-song "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019/Take One.wav" "Take One"
-song "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019/Take Two.wav" "Take Two"
+# Folders inside a folder: their songs count towards Garage Band Demos and Other Loud Mistakes' length.
+mkdir -p "$WORK/MUSIC/Garage Band Demos and Other Loud Mistakes/Rehearsals/2019"
+song "$WORK/MUSIC/Garage Band Demos and Other Loud Mistakes/Rehearsals/Warm Up.wav" "Warm Up"
+song "$WORK/MUSIC/Garage Band Demos and Other Loud Mistakes/Rehearsals/2019/Take One.wav" "Take One"
+song "$WORK/MUSIC/Garage Band Demos and Other Loud Mistakes/Rehearsals/2019/Take Two.wav" "Take Two"
 # Two singles: songs loose at the top of MUSIC.
 song "$WORK/MUSIC/Paper Planes.wav" "Paper Planes"
 song "$WORK/MUSIC/Rooftop Summer.wav" "Rooftop Summer"

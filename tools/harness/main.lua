@@ -39,7 +39,7 @@ end
 
 -- Frame number -> step (the loop runs at 30 per second). scripts/screenshots.sh
 -- makes nine albums, in this order: After Hours Jazz Club, Backseat Summer,
--- Coastal Drive, Garage Band Demos, Kitchen Radio, Midnight Synth, ..., then
+-- Coastal Drive, Garage Band Demos and Other Loud Mistakes, Kitchen Radio, Midnight Synth, ..., then
 -- two singles loose at the top: Paper Planes, Rooftop Summer.
 -- Keys: arrows = D-pad, z = A, x = B, a/s/d/f = L1 (REW) / L2 (STOP) / R2 (PLAY) / R1 (FF).
 local steps = {
@@ -69,8 +69,8 @@ local steps = {
 	[600] = shot("10-singles"),
 	[602] = function() tap("d") end, -- PLAY: a single is a tape of its own
 	[740] = shot("11-single-playing"),
-	[742] = function() tap("s") for _ = 1, 6 do tap("up") end tap("right") tap("right") end, -- Garage Band Demos / Rehearsals
-	[750] = shot("12-nested"), -- under 0.5 s: lengths known from Garage Band Demos' measurement
+	[742] = function() tap("s") for _ = 1, 6 do tap("up") end tap("right") tap("right") end, -- Garage Band Demos and Other Loud Mistakes / Rehearsals
+	[750] = shot("12-nested"), -- under 0.5 s: lengths known from Garage Band Demos and Other Loud Mistakes' measurement
 	-- Updates (scripts/screenshots.sh serves a v9.9.9 release from a folder):
 	-- the hint rolls up to "START  check update" after 15 s.
 	[1648] = shot("13a-hint-rolling"),
