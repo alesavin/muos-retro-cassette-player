@@ -193,6 +193,52 @@ function Browser:flip(dir)
 	end
 end
 
+-- What to measure next for the lengths on the spines: the chosen tape, then
+-- the others in view from the top, then the folder shown (its songs). Albums
+-- and singles only; measured(path) says which are done. Nil when all are.
+function Browser:nextToMeasure(measured)
+	local function wanted(e)
+		return e and (e.kind == "dir" or self:isSingle(e.path)) and not measured(e.path)
+	end
+	if wanted(self.entries[self.sel]) then
+		return self.entries[self.sel].path
+	end
+	for i = self.top, math.min(#self.entries, self.top + Browser.ROWS - 1) do
+		if wanted(self.entries[i]) then
+			return self.entries[i].path
+		end
+	end
+	local e = self.entries[self.sel]
+	if e and self.path and e.kind == "file" and not self:isSingle(e.path) and not measured(self.path) then
+		return self.path
+	end
+	return nil
+end
+
+-- The tape a song is on: its folder's songs and its place among them, or a
+-- single alone. Nil when the song is gone or not in the music folders.
+function Browser:tapeWith(songPath)
+	local dir, inside = fs.parent(songPath), false
+	for _, r in ipairs(self.roots) do
+		inside = inside or dir == r or dir:sub(1, #r + 1) == r .. "/"
+	end
+	if not inside or not fs.isDir(dir) then
+		return nil
+	end
+	local paths, index = {}, nil
+	local _, files = fs.list(dir)
+	for i, f in ipairs(files) do
+		paths[i] = fs.join(dir, f)
+		if paths[i] == songPath then
+			index = i
+		end
+	end
+	if index and self:isSingle(songPath) then
+		return { songPath }, 1
+	end
+	return index and paths, index
+end
+
 -- True when the stack is longer than the screen, so it's worth showing where you are.
 function Browser:isLong()
 	return #self.entries > Browser.ROWS

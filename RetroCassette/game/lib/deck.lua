@@ -96,6 +96,19 @@ function Deck:insert(tape, t)
 	self:remember()
 end
 
+-- Puts a tape in, paused offset seconds into song i (coming back to where the
+-- app was closed).
+function Deck:insertPaused(tape, i, offset)
+	local tr = tape.tracks[i]
+	-- Until the song's real length is known it may be laid out shorter than
+	-- the offset, which would land in a later song.
+	if tr.length <= offset then
+		tape:setDuration(i, offset + 1)
+	end
+	self:insert(tape, tr.start + offset)
+	self.mode = "pause"
+end
+
 -- Song lengths arrive after the tape is in, and each one moves the songs after
 -- it. The position is therefore also held as (song, offset into it) and
 -- re-applied whenever the tape's layout changes.

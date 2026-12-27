@@ -62,8 +62,11 @@ echo 70 >"$WORK/capacity"
 echo Discharging >"$WORK/status"
 
 # RC_SD1_MOUNT: show the test folder as if it were on the first SD card.
-GAME="$ROOT/RetroCassette/game" RC_MUSIC_DIR="$WORK/MUSIC" RC_SD1_MOUNT="$WORK" RC_BATTERY_CAPACITY="$WORK/capacity" ALSOFT_DRIVERS=null \
-	RC_APP_DIR="$WORK/app" RC_UPDATE_API="file://$WORK/srv/latest.json" \
-	xvfb-run -a -s "-screen 0 720x480x24" love "$ROOT/tools/harness" 2>&1 | grep -v '^ALSA' || true
+# Run twice: the second start finds the first one's tape still in.
+for AGAIN in "" 1; do
+	GAME="$ROOT/RetroCassette/game" RC_HARNESS_AGAIN="$AGAIN" RC_MUSIC_DIR="$WORK/MUSIC" RC_SD1_MOUNT="$WORK" RC_BATTERY_CAPACITY="$WORK/capacity" ALSOFT_DRIVERS=null \
+		RC_APP_DIR="$WORK/app" RC_UPDATE_API="file://$WORK/srv/latest.json" \
+		xvfb-run -a -s "-screen 0 720x480x24" love "$ROOT/tools/harness" 2>&1 | grep -v '^ALSA' || true
+done
 
 ls "$OUT"/*.png

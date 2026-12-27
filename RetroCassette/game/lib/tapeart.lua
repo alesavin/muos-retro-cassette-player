@@ -4,9 +4,7 @@ local lg = love.graphics
 local TapeArt = {}
 
 local TWO = { { 0.95, 0.55, 0.15 }, { 0.85, 0.24, 0.20 } }
-local RAINBOW = {
-	{ 0.90, 0.20, 0.20 }, { 0.95, 0.60, 0.10 }, { 0.95, 0.85, 0.20 }, { 0.30, 0.70, 0.30 }, { 0.20, 0.45, 0.80 },
-}
+local RED_BLUE = { { 0.84, 0.12, 0.16 }, { 0.12, 0.20, 0.62 } }
 
 function TapeArt.setColor(c, a)
 	lg.setColor(c[1], c[2], c[3], a or c[4] or 1)
@@ -18,8 +16,8 @@ function TapeArt.stripes(st, x, y, w, h)
 	local bands
 	if st.stripe == "two" then
 		bands = TWO
-	elseif st.stripe == "rainbow" then
-		bands = RAINBOW
+	elseif st.stripe == "redblue" then
+		bands = RED_BLUE
 	elseif st.stripe == "band" then
 		bands = { st.ink }
 	else

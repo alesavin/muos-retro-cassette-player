@@ -6,6 +6,7 @@
 local Battery = require("lib.battery")
 local Fonts = require("lib.fonts")
 local Keys = require("lib.keys")
+local Tape = require("lib.tape")
 local TapeArt = require("lib.tapeart")
 local ui = require("lib.ui")
 local lg = love.graphics
@@ -70,6 +71,11 @@ local function approach(current, target, rate, dt)
 		return target, false
 	end
 	return v, true
+end
+
+-- Shows the tape packs at progress at once, without winding there.
+function Walkman:settle(progress)
+	self.shown = progress
 end
 
 -- state: { speed, progress, keys = {rew, stop, play, ff} (0..1), head (0..1) }
@@ -239,6 +245,10 @@ function Walkman:drawCassette(info)
 	setColor(st.ink, 0.7)
 	lg.setFont(Fonts.get("print", 11, DPI))
 	lg.print("TYPE I  NORMAL BIAS", LABEL.x + 16, LABEL.y + LABEL.h - 16)
+	if info.tapeLength and info.tapeLength > 0 then
+		lg.setFont(Fonts.get("print", 13, DPI))
+		lg.printf(Tape.size(info.tapeLength), LABEL.x, LABEL.y + LABEL.h - 18, LABEL.w - 16, "right")
+	end
 
 	-- Window: packs clipped to the opening, hubs, the printed scale, then glass.
 	local rl, rr = packRadius(1 - self.shown), packRadius(self.shown)

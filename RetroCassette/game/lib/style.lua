@@ -21,7 +21,7 @@ Style.PAPERS = {
 	{ 0.75, 0.88, 0.97 }, -- sky
 }
 
-Style.STRIPES = { "none", "two", "rainbow", "band" }
+Style.STRIPES = { "none", "two", "redblue", "band" }
 
 -- Files in assets/fonts; marker and pen are handwriting.
 Style.FONTS = { "marker", "pen", "typewriter", "print", "dotmatrix" }

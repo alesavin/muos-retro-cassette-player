@@ -7,6 +7,7 @@ local Input = require("lib.input")
 local Lengths = require("lib.lengths")
 local LibraryView = require("lib.library_view")
 local Loader = require("lib.loader")
+local Probe = require("lib.probe")
 local Scaler = require("lib.scaler")
 local Settings = require("lib.settings")
 local Sfx = require("lib.sfx")
@@ -22,10 +23,46 @@ local KEY_FOR_ACTION = { l1 = "rew", r2 = "play", r1 = "ff", a = "play" }
 
 local screen = "library" -- library | deck
 local deck, browser, library, walkman, updater
+local stillSince = 0 -- when the library's choice last changed, and what it was
+local lastView = {}
+local TAPE_SAVE_EVERY = 30 -- seconds: a handheld may be switched off without closing the app
+local tapeSavedAt = 0
 local nowPlaying -- path of the song at the tape's current position, or nil
 
 local function clunk()
 	Sfx.clunk(0.5)
+end
+
+-- Notes the tape in the player and where it is, to put it back next time. One
+-- that has run to its end isn't kept: PLAY would do nothing on it.
+local function saveTape()
+	local tape = deck.tape
+	tapeSavedAt = love.timer.getTime()
+	if not tape or deck.t >= tape.length then
+		Settings.saveTape(nil)
+		return
+	end
+	local track = deck:currentTrack()
+	Settings.saveTape(track.path, math.max(0, deck.t - track.start))
+end
+
+-- Puts back the tape that was in the player when the app closed, paused where
+-- it was, and shows the player.
+local function restoreTape()
+	local path, offset = Settings.loadTape()
+	if not path then
+		return
+	end
+	local paths, index = browser:tapeWith(path)
+	if not paths then
+		return
+	end
+	local tape = Tape.new(paths)
+	tape:setDuration(index, Probe.duration(path)) -- a few kilobytes of its header
+	deck:insertPaused(tape, index, offset)
+	Durations.probe(tape)
+	walkman:settle(deck:progress())
+	screen = "deck"
 end
 
 local function insertTape(paths, index)
@@ -40,6 +77,7 @@ local function insertTape(paths, index)
 	screen = "deck"
 	Settings.values.lastDir = browser.path or ""
 	Settings.save()
+	saveTape()
 end
 
 -- Back to the player, the tape as it was.
@@ -133,6 +171,9 @@ local function deckAction(action)
 	local key = KEY_FOR_ACTION[action]
 	if key then
 		deck:press(key)
+		if deck.mode == "pause" then
+			saveTape()
+		end
 	end
 end
 
@@ -185,6 +226,7 @@ function love.load()
 	else
 		browser:openRoots()
 	end
+	restoreTape()
 
 	Input.onAction = onAction
 	Input.onRelease = onRelease
@@ -196,20 +238,15 @@ function love.update(dt)
 		Frame.invalidate() -- the tape's length changed: redraw the window scale
 	end
 	Loader.update()
-	-- The library shows a folder's length (every song under it) once it's
-	-- measured; inside a folder of songs, that folder is measured so its songs
-	-- show their lengths.
+	-- The library shows the length of every folder in view (all the songs under
+	-- it) once it's measured; inside a folder of songs, that folder is measured
+	-- so its songs show their lengths.
 	local now = love.timer.getTime()
-	local e = screen == "library" and browser.entries[browser.sel]
-	local want
-	if e then
-		if e.kind == "dir" or browser:isSingle(e.path) then
-			want = e.path
-		else
-			want = browser.path
-		end
+	if lastView.path ~= browser.path or lastView.sel ~= browser.sel or lastView.screen ~= screen then
+		lastView = { path = browser.path, sel = browser.sel, screen = screen }
+		stillSince = now
 	end
-	Lengths.want(want, now)
+	Lengths.want(screen == "library" and browser:nextToMeasure(Lengths.measured) or nil, stillSince)
 	if Lengths.update(now) then
 		Frame.invalidate()
 	end
@@ -217,6 +254,9 @@ function love.update(dt)
 		Frame.invalidate() -- the charge changed: redraw the battery line
 	end
 	deck:update(dt)
+	if deck.mode == "play" and now - tapeSavedAt >= TAPE_SAVE_EVERY then
+		saveTape()
+	end
 	local keys = deck:keysDown()
 	keys.stop = (Input.isDown("l2") or Input.isDown("b")) and 1 or 0
 	walkman:update(dt, {
@@ -246,6 +286,10 @@ function love.update(dt)
 		Frame.invalidate()
 	end
 	Frame.update(moving)
+end
+
+function love.quit()
+	saveTape()
 end
 
 function love.draw()

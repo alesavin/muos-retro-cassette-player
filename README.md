@@ -37,10 +37,10 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   through the whole album, and between them the window shows the time played
   (white) and remaining (amber) on the side, which helps most with long mixes.
 - **The library is a box of tapes.** Each album folder, and each song inside
-  one, is a cassette lying in a stack with its spine facing you. Rest on a
-  folder for half a second and the total length of every song under it, at
-  any depth, appears on its spine; the folders inside it and their songs
-  are measured on the way, so opening it shows their lengths at once. A
+  one, is a cassette lying in a stack with its spine facing you. The
+  total length of each folder in view, every song under it at any depth,
+  fills in on its spine, the chosen one first; the folders inside it and their
+  songs are measured on the way, so opening it shows their lengths at once. A
   song in a folder shows its number and length.
 - **A song loose at the top of `MUSIC` is a single:** a tape of its own, with
   its own look, that plays just that song.
@@ -48,10 +48,15 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   player to the box and back. A green play sign beside a tape marks the one in
   the player, and inside its album the song playing. PLAY on that tape goes
   back to the player without starting over; PLAY on another one swaps the tape.
+- **The tape stays in when you close the app.** Next time the player opens with
+  it, paused where you stopped; PLAY carries on. The place is also noted every
+  half a minute, so switching the handheld off loses little. A tape that has
+  run to its end isn't put back.
 - **Every tape has its own look**, chosen from its folder's name: shell colour,
   label paper, stripes, the handwriting or typeface of the title and the ink.
   The cassette in the player looks exactly like its spine in the box.
-- **The label** shows the song under the head and the folder (album or artist) name.
+- **The label** shows the song under the head, the folder (album or artist) name
+  and the size of tape the side would need, from C46 up.
 - **The keys stay down** like real ones. PLAY stays down while playing, sits
   half-way while paused, and FF or REW stays down while winding. They pop up
   with a clunk at the end of the tape.
@@ -185,7 +190,7 @@ RetroCassette/            what gets installed on the device
     lib/deck.lua          transport: latching keys, pause, cue/review, music sensor, audio
     lib/tape.lua          tape timeline: songs and gaps on one side
     lib/durations.lua     reads song lengths on a background thread
-    lib/lengths.lua       a folder's total length, measured when you rest on it
+    lib/lengths.lua       total lengths of the folders in view
     lib/browser.lua       folder navigation
     lib/library_view.lua  the box of tapes
     lib/style.lua         a tape's look from a hash of its name
@@ -200,7 +205,7 @@ RetroCassette/            what gets installed on the device
     lib/fs.lua            SD card access (find / io.open)
     lib/input.lua         gamepad + keyboard to actions, key repeat
     lib/sfx.lua           generated hiss, winding whir and key clunk
-    lib/settings.lua      settings file (last folder)
+    lib/settings.lua      settings files (last folder, the tape in the player and where it is)
     lib/update.lua        checks GitHub releases and downloads an update (START, then A)
     lib/scaler.lua        720x480 canvas scaled to the screen
 scripts/                  package.sh, screenshots.sh, changelog.sh (release notes)
@@ -215,7 +220,7 @@ tools/                    screenshot harness and test music generator
 ## Ideas for later
 
 - Read ID3/Vorbis tags for the label
-- Remember where each tape was stopped, like a real cassette does
+- Remember where every tape was stopped, not only the one in the player
 - Side B: flip the tape to play the folder in reverse
 
 ## Licence

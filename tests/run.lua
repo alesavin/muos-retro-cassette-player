@@ -336,6 +336,73 @@ end
 
 check("album length format", Lengths.format(59.6) == "1:00" and Lengths.format(2832) == "47:12" and Lengths.format(3760) == "1:02:40")
 
+-- What the box wants measured: the chosen tape, the others in view, then the
+-- folder of songs shown.
+do
+	local root = tmp .. "/singles" -- Album (x, y), one.mp3, two.mp3
+	local bm = Browser.new({ root })
+	bm:openRoots()
+	bm.sel = 3
+	local done, order = {}, {}
+	local function measured(p) return done[p] end
+	for _ = 1, 4 do
+		local p = bm:nextToMeasure(measured)
+		order[#order + 1] = p and p:sub(#root + 2) or "-"
+		if p then done[p] = true end
+	end
+	check("measure: chosen first, then from the top", table.concat(order, ",") == "two.mp3,Album,one.mp3,-")
+	bm:open(root .. "/Album")
+	check("measure: a measured folder needs no more", bm:nextToMeasure(measured) == nil)
+	done = {}
+	check("measure: songs come with their folder", bm:nextToMeasure(measured) == root .. "/Album")
+	bm.entries = {}
+	check("measure: nothing in an empty box", bm:nextToMeasure(measured) == nil)
+
+	-- The tape a noted song is on.
+	local paths, i = bm:tapeWith(root .. "/Album/y.mp3")
+	check("tape with a song: its album", paths and #paths == 2 and i == 2)
+	paths, i = bm:tapeWith(root .. "/one.mp3")
+	check("tape with a song: a single alone", paths and #paths == 1 and i == 1)
+	check("tape with a song: gone, or outside the music", bm:tapeWith(root .. "/Album/z.mp3") == nil
+		and bm:tapeWith(root .. "/Nope/z.mp3") == nil and bm:tapeWith(tmp .. "/Albums/b.mp3") == nil)
+end
+
+-- The noted tape survives a restart; a torn or empty note is no tape.
+do
+	local Settings = require("lib.settings")
+	local files, writes, old = {}, 0, love
+	love = { filesystem = {
+		getInfo = function(n) return files[n] end,
+		read = function(n) return files[n] end,
+		write = function(n, s) files[n] = s; writes = writes + 1 end,
+	} }
+	check("noted tape: none at first", Settings.loadTape() == nil)
+	Settings.saveTape("/m/It's = 100%.mp3", 312.04)
+	Settings.saveTape("/m/It's = 100%.mp3", 312.04)
+	local p, o = Settings.loadTape()
+	check("noted tape: path and place", p == "/m/It's = 100%.mp3" and o == 312 and writes == 1)
+	files["tape.txt"] = "312.0\n/m/It"
+	check("noted tape: torn", Settings.loadTape() == nil)
+	Settings.saveTape(nil)
+	check("noted tape: cleared", Settings.loadTape() == nil)
+	love = old
+end
+
+-- Put back paused, deep in a song whose length isn't known yet.
+do
+	local dp = newDeck()
+	local t = Tape.new({ "a", "b", "c" })
+	dp:insertPaused(t, 2, 1500)
+	check("put back: paused in the right song", dp.mode == "pause" and dp:currentTrack().path == "b")
+	t:setDuration(2, 3000)
+	t:setDuration(1, 60)
+	dp:update(0.01)
+	check("put back: stays there as lengths come in", dp:currentTrack().path == "b" and math.abs(dp.t - 1564) < 0.01)
+end
+
+check("tape sizes", Tape.size(20 * 60) == "C46" and Tape.size(30 * 60) == "C60" and Tape.size(31 * 60) == "C90"
+	and Tape.size(60 * 60) == "C120" and Tape.size(61 * 60) == "C130")
+
 -- A tape knows whether it holds a given list of songs.
 check("tape has these paths", Tape.new({ "a", "b" }):hasPaths({ "a", "b" }))
 check("tape: other order or length", not Tape.new({ "a", "b" }):hasPaths({ "b", "a" }) and not Tape.new({ "a", "b" }):hasPaths({ "a" }))
