@@ -336,6 +336,73 @@ end
 
 check("album length format", Lengths.format(59.6) == "1:00" and Lengths.format(2832) == "47:12" and Lengths.format(3760) == "1:02:40")
 
+-- What the box wants measured: the chosen tape, the others in view, then the
+-- folder of songs shown.
+do
+	local root = tmp .. "/singles" -- Album (x, y), one.mp3, two.mp3
+	local bm = Browser.new({ root })
+	bm:openRoots()
+	bm.sel = 3
+	local done, order = {}, {}
+	local function measured(p) return done[p] end
+	for _ = 1, 4 do
+		local p = bm:nextToMeasure(measured)
+		order[#order + 1] = p and p:sub(#root + 2) or "-"
+		if p then done[p] = true end
+	end
+	check("measure: chosen first, then from the top", table.concat(order, ",") == "two.mp3,Album,one.mp3,-")
+	bm:open(root .. "/Album")
+	check("measure: a measured folder needs no more", bm:nextToMeasure(measured) == nil)
+	done = {}
+	check("measure: songs come with their folder", bm:nextToMeasure(measured) == root .. "/Album")
+	bm.entries = {}
+	check("measure: nothing in an empty box", bm:nextToMeasure(measured) == nil)
+
+	-- The tape a noted song is on.
+	local paths, i = bm:tapeWith(root .. "/Album/y.mp3")
+	check("tape with a song: its album", paths and #paths == 2 and i == 2)
+	paths, i = bm:tapeWith(root .. "/one.mp3")
+	check("tape with a song: a single alone", paths and #paths == 1 and i == 1)
+	check("tape with a song: gone, or outside the music", bm:tapeWith(root .. "/Album/z.mp3") == nil
+		and bm:tapeWith(root .. "/Nope/z.mp3") == nil and bm:tapeWith(tmp .. "/Albums/b.mp3") == nil)
+end
+
+-- The noted tape survives a restart; a torn or empty note is no tape.
+do
+	local Settings = require("lib.settings")
+	local files, writes, old = {}, 0, love
+	love = { filesystem = {
+		getInfo = function(n) return files[n] end,
+		read = function(n) return files[n] end,
+		write = function(n, s) files[n] = s; writes = writes + 1 end,
+	} }
+	check("noted tape: none at first", Settings.loadTape() == nil)
+	Settings.saveTape("/m/It's = 100%.mp3", 312.04)
+	Settings.saveTape("/m/It's = 100%.mp3", 312.04)
+	local p, o = Settings.loadTape()
+	check("noted tape: path and place", p == "/m/It's = 100%.mp3" and o == 312 and writes == 1)
+	files["tape.txt"] = "312.0\n/m/It"
+	check("noted tape: torn", Settings.loadTape() == nil)
+	Settings.saveTape(nil)
+	check("noted tape: cleared", Settings.loadTape() == nil)
+	love = old
+end
+
+-- Put back paused, deep in a song whose length isn't known yet.
+do
+	local dp = newDeck()
+	local t = Tape.new({ "a", "b", "c" })
+	dp:insertPaused(t, 2, 1500)
+	check("put back: paused in the right song", dp.mode == "pause" and dp:currentTrack().path == "b")
+	t:setDuration(2, 3000)
+	t:setDuration(1, 60)
+	dp:update(0.01)
+	check("put back: stays there as lengths come in", dp:currentTrack().path == "b" and math.abs(dp.t - 1564) < 0.01)
+end
+
+check("tape sizes", Tape.size(20 * 60) == "C46" and Tape.size(30 * 60) == "C60" and Tape.size(31 * 60) == "C90"
+	and Tape.size(60 * 60) == "C120" and Tape.size(61 * 60) == "C130")
+
 -- A tape knows whether it holds a given list of songs.
 check("tape has these paths", Tape.new({ "a", "b" }):hasPaths({ "a", "b" }))
 check("tape: other order or length", not Tape.new({ "a", "b" }):hasPaths({ "b", "a" }) and not Tape.new({ "a", "b" }):hasPaths({ "a" }))
@@ -613,6 +680,143 @@ do
 		io.write(out)
 	end
 	check("launch: mux_launch.sh starts on muOS 2606 and 2612", launchOk)
+end
+
+-- Stand-ins for drawing: what's printed is noted, letters are half as wide as high.
+local printed = {}
+do
+	love = love or {}
+	local font
+	local function noted(text)
+		printed[#printed + 1] = { text = text, size = font.size }
+	end
+	love.graphics = setmetatable({
+		newFont = function(_, size)
+			return { size = size, setFallbacks = function() end, getHeight = function() return size end,
+				getWidth = function(_, text) return #text * size * 0.5 end }
+		end,
+		newImage = function() return { getWidth = function() return 100 end, getHeight = function() return 100 end } end,
+		setFont = function(f) font = f end,
+		transformPoint = function(x, y) return x, y end,
+		print = noted,
+		printf = noted,
+	}, { __index = function() return function() end end })
+	package.preload.utf8 = package.preload.utf8 or function() -- LÖVE's own; plain ASCII here
+		return { len = string.len, offset = function(s) return #s end }
+	end
+end
+
+-- The box: a title is the same size, and cut at the same place, before and
+-- after its length is measured, and while its tape slides out.
+do
+	local View = require("lib.library_view")
+	local names = {}
+	for n = 5, 120, 5 do
+		names[#names + 1] = ("Songs of an Endless Summer Night at the Harbour "):rep(3):sub(1, n - 1) .. "x"
+	end
+	local known
+	local get = Lengths.get
+	Lengths.get = function() return known end
+	local function titleOf(kind, name, length, slide)
+		known = length
+		local path = "/m/MUSIC/" .. (kind == "file" and "Album/" .. name .. ".mp3" or name)
+		local box = { path = fs.parent(path), top = 1, sel = 1, entries = { { kind = kind, name = name, path = path } },
+			isSingle = function() return kind == "single" end, isLong = function() return false end, isRoot = function() return false end }
+		if kind == "single" then
+			box.entries[1].kind = "file"
+		end
+		local view = View.new()
+		view.slide[1] = slide
+		for i = #printed, 1, -1 do
+			printed[i] = nil
+		end
+		view:draw(box)
+		for _, p in ipairs(printed) do
+			local start = p.text:gsub("%.%.%.$", "")
+			if #start > 3 and name:sub(1, #start) == start then
+				return p.text .. " @" .. p.size, p.text ~= name
+			end
+		end
+	end
+	local jumps, cut, whole
+	for _, kind in ipairs({ "dir", "file", "single" }) do
+		for _, name in ipairs(names) do
+			local first, short = titleOf(kind, name, nil, 0)
+			cut, whole = cut or short, whole or not short
+			for _, length in ipairs({ 59, 3599, 3725, 35999, 360000 - 1 }) do
+				for _, slide in ipairs({ 0, 7.3, 15, 40 }) do
+					if not first or titleOf(kind, name, length, slide) ~= first or titleOf(kind, name, nil, slide) ~= first then
+						jumps = jumps or kind .. " " .. name
+					end
+				end
+			end
+		end
+	end
+	-- Real names, in whatever font each gets: still easy to read, and cut tidily.
+	local small, untidy
+	for _, name in ipairs({
+		"Kind of Blue", "Dummy (1994)", "Miles Davis - Kind of Blue (Legacy Edition) [2009 Remaster] [FLAC 24-96]",
+		"Godspeed You! Black Emperor - Lift Your Skinny Fists Like Antennas to Heaven", "Now That's What I Call Music! 47 (Disc 2)",
+		"Pink Floyd - The Dark Side of the Moon (50th Anniversary)", "Various Artists - Guardians of the Galaxy - Awesome Mix Vol. 1",
+		"Wolfgang Amadeus Mozart - Requiem in D minor, K. 626 (Karajan)", "Autobahnfahrtlieblingsliederzusammenstellungskassette",
+	}) do
+		for _, kind in ipairs({ "dir", "file", "single" }) do
+			local shown = titleOf(kind, name, 3725, 0)
+			small = small or tonumber(shown:match("@(%d+)$")) < 0.8 * 31 and shown
+			untidy = untidy or shown:find("[%s%-%(%[,]%.%.%.") and shown
+		end
+	end
+	Lengths.get = get
+	check("box: long names are cut short before they get small (" .. tostring(small) .. ")", not small)
+	check("box: no loose dash or bracket before the dots (" .. tostring(untidy) .. ")", not untidy)
+	check("box: a title keeps its size when its length appears or it slides out (" .. tostring(jumps) .. ")", not jumps)
+	check("box: only names too long for the tape are cut short", cut and whole)
+end
+
+-- Long albums and long songs: hour-long mixes, three-hour sets, a day of rain.
+do
+	local Walkman = require("lib.walkman")
+	local Real = require("lib.real")
+	local HOUR = 3600
+
+	-- The window's minute numbers, about 6 pixels a letter, for every length up to a day.
+	local edge = (Real.HUB_X - Real.PACK_MIN) * Real.MM
+	local touching, outside, few
+	for minutes = 1, 24 * 60 do
+		local marks = Walkman.marks(minutes)
+		if #marks < 2 or marks[1].text ~= "0" then
+			few = few or minutes
+		end
+		for i, m in ipairs(marks) do
+			if math.abs(m.x) > edge + 0.01 then
+				outside = outside or minutes
+			end
+			local after = marks[i + 1]
+			if after and m.x - after.x < 3 * (#m.text + #after.text) + 1 then
+				touching = touching or minutes
+			end
+		end
+	end
+	check("long: minute numbers never touch (" .. tostring(touching) .. " min)", not touching)
+	check("long: minute marks stay in the window (" .. tostring(outside) .. " min)", not outside)
+	check("long: every tape has marks from 0 (" .. tostring(few) .. " min)", not few)
+	local texts = {}
+	for i, m in ipairs(Walkman.marks(199)) do
+		texts[i] = m.text
+	end
+	check("long: from two hours on the marks count hours", table.concat(texts, " ") == "0 1h 2h 3h")
+
+	-- Three songs of over an hour each.
+	local long = Tape.new({ "/a/1.mp3", "/a/2.mp3", "/a/3.mp3" })
+	long:setDuration(1, 3725)
+	long:setDuration(2, 3980)
+	long:setDuration(3, 4210)
+	check("long: the side is as long as its songs", long.length == 3725 + 3980 + 4210 + 2 * Tape.GAP)
+	local i, off, blank = long:locate(2 * HOUR + 1800)
+	check("long: finds the place in the third hour", i == 3 and off == 9000 - long.tracks[3].start and not blank)
+	check("long: next and previous song", long:nextStart(HOUR) == 3729 and select(2, long:prevStart(2 * HOUR)) == 2)
+	check("long: tape size", Tape.size(long.length) == "C400" and Tape.size(24 * HOUR) == "C2880")
+	check("long: lengths", Lengths.format(long.length) == "3:18:43" and Lengths.format(24 * HOUR) == "24:00:00")
 end
 
 sh("rm -rf '" .. tmp .. "'")

@@ -1,25 +1,20 @@
--- Draws the cassette as seen through the tinted lid of a closed player. The
--- handheld's own screen bezel is the player body, so only the parts that matter
--- are drawn: the cassette filling the screen and the transport keys (lib/keys.lua)
--- along the bottom edge above the real shoulder buttons. The cassette is drawn
--- in its tape's style, matching its library spine.
+-- Draws the cassette as seen in a closed player. The handheld's own screen
+-- bezel is the player body, so only the parts that matter are drawn: the
+-- cassette filling the screen and the transport keys (lib/keys.lua) along the
+-- bottom edge above the real shoulder buttons. The cassette is stacked from
+-- pictures rendered in Blender for the Android app (lib/real.lua): the player
+-- under it, the head, the shell's back half, the tape packs and hubs, the
+-- shell's front half with the lamp's reflection; the label is printed on top
+-- in its tape's style, matching its spine in the library.
 local Battery = require("lib.battery")
 local Fonts = require("lib.fonts")
 local Keys = require("lib.keys")
-local TapeArt = require("lib.tapeart")
-local ui = require("lib.ui")
+local Labels = require("lib.labels")
+local Real = require("lib.real")
 local lg = love.graphics
 
 local Walkman = {}
 Walkman.__index = Walkman
-
-local C = {
-	interior = { 0.05, 0.05, 0.06 },
-	key = { 0.80, 0.81, 0.83 },
-	keySide = { 0.55, 0.56, 0.58 },
-	keyMark = { 0.35, 0.36, 0.38 },
-	tape = { 0.28, 0.18, 0.12 },
-}
 
 Walkman.WIDTH, Walkman.HEIGHT = 720, 480
 
@@ -28,31 +23,26 @@ Walkman.WIDTH, Walkman.HEIGHT = 720, 480
 -- by winding there.
 Walkman.TWINS = { rew = { "‹" }, stop = { "B" }, play = { "A" }, ff = { "›" } }
 
--- The cassette is drawn in its own 500x316 coordinates (origin at SHELL) and
--- scaled up to fill the screen: centred, and as large as its height allows
--- above the keys (a cassette is narrower for its height than the screen).
-Walkman.CASSETTE_SCALE = 1.37
-local DPI = Walkman.CASSETTE_SCALE
-local CASSETTE_X, CASSETTE_Y = 17, 5
-local SHELL = { x = 70, y = 96, w = 500, h = 316 }
-local LABEL = { x = 96, y = 116, w = 448, h = 196 }
-local WINDOW = { x = 186, y = 182, w = 268, h = 76 }
-local HUB_L, HUB_R, HUB_Y = 230, 410, 220
-local R_MIN, R_MAX = 23, 76
+local MM = Real.MM
 
--- Tape speed at the pack surface during play, in px/s. Reels turn at speed / radius,
--- so the nearly empty reel spins faster, as on a real cassette.
-local PLAY_SPEED = 95
+-- Tape speed past the head during play, mm a second (4.76 cm/s). Reels turn at
+-- speed / radius, so the nearly empty reel spins faster, as on a real cassette.
+local PLAY_SPEED = 47.6
 
-local setColor = TapeArt.setColor
+-- How far the head is pulled back from the tape when stopped, and where its
+-- picture's top edge is against it: canvas pixels.
+local HEAD_TRAVEL, HEAD_Y = 17, 424
 
+local TAPE, TAPE_SHINE = { 0.26, 0.15, 0.085, 1 }, { 0.85, 0.62, 0.45, 0.35 }
+
+-- A tape pack's radius in mm with a fraction of the tape on it.
 local function packRadius(fraction)
-	return math.sqrt(R_MIN ^ 2 + fraction * (R_MAX ^ 2 - R_MIN ^ 2))
+	return math.sqrt(Real.PACK_MIN ^ 2 + fraction * (Real.PACK_MAX ^ 2 - Real.PACK_MIN ^ 2))
 end
 
 function Walkman.new()
 	local self = setmetatable({}, Walkman)
-	self.angleL, self.angleR = 0, 0
+	self.angleL, self.angleR, self.angleRoller = 0, 0, 0
 	self.shown = 0
 	self.head = 0 -- 0 = retracted, 1 = against the tape
 	self.keyDepth = {}
@@ -72,6 +62,11 @@ local function approach(current, target, rate, dt)
 	return v, true
 end
 
+-- Shows the tape packs at progress at once, without winding there.
+function Walkman:settle(progress)
+	self.shown = progress
+end
+
 -- state: { speed, progress, keys = {rew, stop, play, ff} (0..1), head (0..1) }
 function Walkman:update(dt, state)
 	local m1, m2, m
@@ -89,6 +84,8 @@ function Walkman:update(dt, state)
 	local v = state.speed * PLAY_SPEED
 	self.angleL = (self.angleL - v / rl * dt) % (2 * math.pi)
 	self.angleR = (self.angleR - v / rr * dt) % (2 * math.pi)
+	-- The guide rollers are inside the tape's loop and turn as the reels do.
+	self.angleRoller = (self.angleRoller - v / Real.ROLL_R * dt) % (2 * math.pi)
 end
 
 -- True while anything on screen still moves (reels, keys, head, tape packs).
@@ -96,52 +93,78 @@ function Walkman:isMoving()
 	return self.moving
 end
 
-local function drawScrew(st, x, y)
-	if st.shell.light then
-		lg.setColor(0.45, 0.45, 0.48)
-	else
-		lg.setColor(0.62, 0.62, 0.66)
-	end
-	lg.circle("fill", x, y, 6)
-	lg.setColor(0, 0, 0, 0.45)
-	lg.setLineWidth(1.5)
-	lg.line(x - 4, y - 1, x + 4, y + 1)
-	lg.line(x - 1, y - 4, x + 1, y + 4)
+-- A round picture, size mm wide, turned by angle, its middle at x, y (canvas pixels).
+local function drawRound(name, x, y, size, angle)
+	local img = Real.image(name)
+	local w = img:getWidth()
+	local k = size * MM / w
+	lg.draw(img, x, y, angle, k, k, w / 2, w / 2)
 end
 
-local function drawPack(x, y, r)
-	setColor(C.tape)
-	lg.circle("fill", x, y, r)
-	lg.setLineWidth(1)
-	lg.setColor(1, 1, 1, 0.05)
-	for ring = R_MIN + 4, r - 2, 5 do
-		lg.circle("line", x, y, ring)
+-- The tape's shade on the shell's back half.
+local function drawPackShadow(x, y, r)
+	local n, alpha, blur = 5, 0.45, 1.6
+	lg.setColor(0, 0, 0, 1 - (1 - alpha) ^ (1 / n))
+	for i = 0, n - 1 do
+		lg.circle("fill", x + 1.2 * MM, y - 0.9 * MM, (r + blur * (n - i) / n - blur / 2) * MM)
 	end
-	lg.setColor(1, 1, 1, 0.12)
-	lg.circle("line", x, y, r)
 end
 
-local function drawHub(x, y, angle)
-	lg.push()
-	lg.translate(x, y)
-	lg.rotate(angle)
-	lg.setColor(0.93, 0.92, 0.88)
-	lg.circle("fill", 0, 0, 20)
-	lg.setColor(0.25, 0.25, 0.27)
-	for i = 0, 2 do
-		local a = i * 2 * math.pi / 3
-		lg.circle("fill", math.cos(a) * 15, math.sin(a) * 15, 2.5)
+-- One side of the tape, seen edge on: from a pack (its middle at dir * HUB_X,
+-- radius r) to its guide roller, on the outer side of both, and round the roller to
+-- its lowest point. Returns points in canvas pixels.
+local function tapeSide(dir, r)
+	local x1, y1, x2, y2 = Real.HUB_X, Real.HUB_Y, Real.ROLL_X, Real.ROLL_Y
+	local dx, dy = x2 - x1, y2 - y1
+	-- The tangent touches both circles at the same angle, towards the right end.
+	local a = math.atan2(dy, dx) - math.acos((r - Real.ROLL_R) / math.sqrt(dx * dx + dy * dy))
+	local pts = {}
+	local function add(x, y)
+		pts[#pts + 1] = Real.X + dir * x * MM
+		pts[#pts + 1] = Real.Y + y * MM
 	end
-	lg.setColor(0.05, 0.05, 0.06)
-	lg.circle("fill", 0, 0, 11)
-	lg.setColor(0.93, 0.92, 0.88)
-	for i = 0, 5 do
-		lg.push()
-		lg.rotate(i * math.pi / 3)
-		lg.rectangle("fill", 7, -2, 5, 4)
-		lg.pop()
+	add(x1 + r * math.cos(a), y1 + r * math.sin(a))
+	for i = 0, 10 do
+		local t = a + (math.pi / 2 - a) * i / 10
+		add(x2 + Real.ROLL_R * math.cos(t), y2 + Real.ROLL_R * math.sin(t))
 	end
-	lg.pop()
+	return pts
+end
+
+-- The tape from pack to pack: it swings as the packs grow and shrink.
+local function drawTape(rl, rr)
+	local left, right = tapeSide(-1, rl), tapeSide(1, rr)
+	for _, c in ipairs({ { TAPE, 0.34 }, { TAPE_SHINE, 0.1 } }) do
+		lg.setColor(c[1])
+		lg.setLineWidth(math.max(1, c[2] * MM))
+		lg.line(left)
+		lg.line(right)
+		lg.line(left[#left - 1], left[#left], right[#right - 1], right[#right])
+	end
+end
+
+-- The marks for a side this many minutes long, at most four so their numbers
+-- never touch: { x = canvas pixels from the cassette's middle, text }. From two
+-- hours on they count hours.
+function Walkman.marks(minutes)
+	local step = 1
+	for _, s in ipairs({ 1, 2, 5, 10, 15, 20, 30, 60 }) do
+		step = s
+		if minutes / s < 4 then
+			break
+		end
+	end
+	while minutes / step >= 4 do
+		step = step * 2
+	end
+	local marks = {}
+	for m = 0, minutes, step do
+		marks[#marks + 1] = {
+			x = (Real.HUB_X - packRadius(m / minutes)) * MM,
+			text = step >= 60 and m > 0 and (m / 60) .. "h" or tostring(m),
+		}
+	end
+	return marks
 end
 
 -- Minute marks printed on the cassette window. The edge of the take-up pack
@@ -150,23 +173,15 @@ local function drawScale(tapeLength)
 	if not tapeLength or tapeLength <= 0 then
 		return
 	end
-	local minutes = tapeLength / 60
-	local step = 1
-	for _, s in ipairs({ 1, 2, 5, 10, 15, 20, 30 }) do
-		step = s
-		if minutes / s <= 4 then
-			break
-		end
-	end
-	lg.setFont(Fonts.get("print", 9, DPI))
+	lg.setFont(Fonts.get("print", 12))
 	lg.setLineWidth(1)
-	local m = 0
-	while m <= minutes do
-		local x = HUB_R - packRadius(m / minutes)
-		lg.setColor(1, 1, 1, 0.55)
-		lg.line(x, WINDOW.y + 2, x, WINDOW.y + 8)
-		lg.printf(tostring(m), x - 10, WINDOW.y + 9, 20, "center")
-		m = m + step
+	local top = Real.Y + Real.WIN_TOP * MM
+	for _, mark in ipairs(Walkman.marks(tapeLength / 60)) do
+		local x = Real.X + mark.x
+		lg.setColor(1, 1, 1, 0.6)
+		-- The numbers stand under the ridges moulded in the window.
+		lg.line(x, top + 4, x, top + 30)
+		lg.printf(mark.text, x - 15, top + 30, 30, "center")
 	end
 end
 
@@ -180,140 +195,73 @@ local function clock(t)
 	return string.format("%d:%02d", m, sec)
 end
 
--- Played (white) over remaining (amber) time on the tape side, printed in the
--- gap between the two tape packs, centred on it as the packs grow and shrink.
-local function drawTimes(position, length, rl, rr)
+-- Played (white) over remaining (amber) time on the tape side, low in the window
+-- between the packs.
+local function drawTimes(position, length)
 	if not length or length <= 0 then
 		return
 	end
-	local cx = (HUB_L + rl + HUB_R - rr) / 2
-	-- The label font, like the cassette's own print: easy to read at a glance.
-	local f = Fonts.get("print", 14, DPI)
+	local f = Fonts.get("print", 19)
 	lg.setFont(f)
 	local function line(text, y, c)
 		lg.setColor(0, 0, 0, 0.7)
-		lg.printf(text, cx - 50 + 1, y + 1, 100, "center")
+		lg.printf(text, Real.X - 80 + 1, y + 1, 160, "center")
 		lg.setColor(c[1], c[2], c[3])
-		lg.printf(text, cx - 50, y, 100, "center")
+		lg.printf(text, Real.X - 80, y, 160, "center")
 	end
-	line(clock(position), HUB_Y - 19, { 1, 1, 1 })
-	line("-" .. clock(length - position), HUB_Y + 1, { 1, 0.85, 0.45 })
-end
-
--- Prints text in the style's font and ink, shrunk to fit w and cut short if
--- still too long; handwriting sits at the style's tilt.
-local function writeOnLabel(st, text, x, y, w, size)
-	local f = Fonts.fit(st.font, text, w, size, DPI)
-	lg.setFont(f)
-	setColor(st.ink)
-	lg.push()
-	lg.translate(x, y + (size - f:getHeight()) / 2)
-	lg.rotate(st.tilt)
-	lg.print(ui.ellipsize(f, text, w), 0, 0)
-	lg.pop()
+	local bottom = Real.Y + Real.WIN_BOTTOM * MM
+	line(clock(position), bottom - 53, { 1, 1, 1 })
+	line("-" .. clock(length - position), bottom - 30, { 1, 0.85, 0.45 })
 end
 
 function Walkman:drawCassette(info)
 	local st = info.style
-
-	TapeArt.shell(st)
-	lg.rectangle("fill", SHELL.x, SHELL.y, SHELL.w, SHELL.h, 18, 18)
-	TapeArt.ribs(st, SHELL.x, SHELL.y, SHELL.w, SHELL.h, 14)
-	TapeArt.onShell(st, 0.10)
-	lg.setLineWidth(2)
-	lg.rectangle("line", SHELL.x + 3, SHELL.y + 3, SHELL.w - 6, SHELL.h - 6, 16, 16)
-
-	-- Label: side letter, song title, album, stripes.
-	setColor(st.paper)
-	lg.rectangle("fill", LABEL.x, LABEL.y, LABEL.w, LABEL.h, 8, 8)
-	TapeArt.stripes(st, LABEL.x, LABEL.y + LABEL.h - 46, LABEL.w, 28)
-	setColor(st.ink, 0.25)
-	lg.setLineWidth(1)
-	lg.line(LABEL.x + 60, LABEL.y + 38, LABEL.x + LABEL.w - 14, LABEL.y + 38)
-	lg.line(LABEL.x + 60, LABEL.y + 62, LABEL.x + LABEL.w - 14, LABEL.y + 62)
-	setColor(st.ink)
-	lg.setFont(Fonts.get("print", 40, DPI))
-	lg.print("A", LABEL.x + 18, LABEL.y + 2)
-	writeOnLabel(st, info.title, LABEL.x + 62, LABEL.y + 8, LABEL.w - 78, 26)
-	writeOnLabel(st, info.subtitle, LABEL.x + 62, LABEL.y + 41, LABEL.w - 78, 17)
-	setColor(st.ink, 0.7)
-	lg.setFont(Fonts.get("print", 11, DPI))
-	lg.print("TYPE I  NORMAL BIAS", LABEL.x + 16, LABEL.y + LABEL.h - 16)
-
-	-- Window: packs clipped to the opening, hubs, the printed scale, then glass.
+	local shell = st.shell.name
+	local y = Real.Y + Real.HUB_Y * MM
+	local xl, xr = Real.X - Real.HUB_X * MM, Real.X + Real.HUB_X * MM
 	local rl, rr = packRadius(1 - self.shown), packRadius(self.shown)
-	ui.clip(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h)
-	lg.setColor(0.06, 0.05, 0.05)
-	lg.rectangle("fill", WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h)
-	drawPack(HUB_L, HUB_Y, rl)
-	drawPack(HUB_R, HUB_Y, rr)
-	lg.setScissor()
-	drawHub(HUB_L, HUB_Y, self.angleL)
-	drawHub(HUB_R, HUB_Y, self.angleR)
+
+	-- The head behind the shell: against the tape while it's engaged.
+	local head = Real.image("head")
+	local hy = HEAD_Y + (1 - self.head) * HEAD_TRAVEL
+	lg.setColor(1, 1, 1)
+	lg.draw(head, Real.X - head:getWidth() / 2, hy)
+	lg.draw(Real.shellImage("back", shell), 0, 0)
+
+	drawPackShadow(xl, y, rl)
+	drawPackShadow(xr, y, rr)
+	lg.setColor(1, 1, 1)
+	drawRound("pack", xl, y, rl / Real.PACK_MAX * Real.PACK_FRAME, 0)
+	drawRound("pack", xr, y, rr / Real.PACK_MAX * Real.PACK_FRAME, 0)
+	drawRound("hub", xl, y, 24, self.angleL)
+	drawRound("hub", xr, y, 24, self.angleR)
+	drawRound("roller", Real.X - Real.ROLL_X * MM, Real.Y + Real.ROLL_Y * MM, 10, self.angleRoller)
+	drawRound("roller", Real.X + Real.ROLL_X * MM, Real.Y + Real.ROLL_Y * MM, 10, self.angleRoller)
+	drawTape(rl, rr)
+
+	-- Clear plastic tints what's seen through it; then the shell's front half.
+	lg.setColor(1, 1, 1)
+	if st.shell.clear then
+		lg.setBlendMode("multiply", "premultiplied")
+		lg.draw(Real.shellImage("tint", shell), 0, 0)
+		lg.setBlendMode("alpha")
+	end
+	lg.draw(Real.shellImage("front", shell), 0, 0)
+
+	lg.push()
+	lg.translate(Real.X, Real.Y)
+	lg.scale(MM / 10)
+	Labels.cassette(st, info)
+	lg.pop()
 	drawScale(info.tapeLength)
-	drawTimes(info.position, info.tapeLength, rl, rr)
-	lg.setColor(1, 1, 1, 0.07)
-	lg.polygon(
-		"fill",
-		WINDOW.x + 40, WINDOW.y,
-		WINDOW.x + 90, WINDOW.y,
-		WINDOW.x + 50, WINDOW.y + WINDOW.h,
-		WINDOW.x, WINDOW.y + WINDOW.h
-	)
-	TapeArt.shell(st)
-	lg.setLineWidth(3)
-	lg.rectangle("line", WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, 4, 4)
-
-	-- Lower edge: openings for the head and capstans, tape along the bottom.
-	TapeArt.shell(st)
-	lg.polygon("fill", 176, 412, 196, 332, 444, 332, 464, 412)
-	TapeArt.onShell(st, 0.08)
-	lg.polygon("fill", 176, 412, 196, 332, 444, 332, 464, 412)
-	lg.setColor(0.04, 0.04, 0.05)
-	lg.circle("fill", 214, 384, 8)
-	lg.circle("fill", 426, 384, 8)
-	lg.rectangle("fill", 300, 382, 40, 30)
-	lg.rectangle("fill", 250, 392, 26, 20)
-	lg.rectangle("fill", 364, 392, 26, 20)
-	setColor(C.tape)
-	lg.rectangle("fill", 190, 405, 260, 4)
-
-	-- Play head: rises into the cassette while the tape is engaged.
-	local headTop = 420 - self.head * 22
-	ui.clip(300, 382, 40, 40)
-	lg.setColor(0.72, 0.73, 0.76)
-	lg.rectangle("fill", 306, headTop, 28, 30, 3, 3)
-	lg.setColor(0.45, 0.46, 0.48)
-	lg.rectangle("fill", 316, headTop, 8, 4)
-	lg.setScissor()
-
-	drawScrew(st, SHELL.x + 16, SHELL.y + 16)
-	drawScrew(st, SHELL.x + SHELL.w - 16, SHELL.y + 16)
-	drawScrew(st, SHELL.x + 16, SHELL.y + SHELL.h - 16)
-	drawScrew(st, SHELL.x + SHELL.w - 16, SHELL.y + SHELL.h - 16)
-	drawScrew(st, 320, 356)
+	drawTimes(info.position, info.tapeLength)
 end
 
 -- info: { title, subtitle, tapeLength, position (seconds into the tape), style }
 function Walkman:draw(info)
-	local W, H = Walkman.WIDTH, Walkman.HEIGHT
-	setColor(C.interior)
-	lg.rectangle("fill", 0, 0, W, H)
-
-	lg.push()
-	lg.translate(CASSETTE_X, CASSETTE_Y)
-	lg.scale(Walkman.CASSETTE_SCALE)
-	lg.translate(-SHELL.x, -SHELL.y)
+	lg.setColor(1, 1, 1)
+	lg.draw(Real.image("deck"), 0, 0)
 	self:drawCassette(info)
-	lg.pop()
-
-	-- Tinted lid glass over the whole screen, with two reflections.
-	lg.setColor(0.10, 0.13, 0.18, 0.22)
-	lg.rectangle("fill", 0, 0, W, H)
-	lg.setColor(1, 1, 1, 0.05)
-	lg.polygon("fill", 430, 0, 530, 0, 300, H, 200, H)
-	lg.setColor(1, 1, 1, 0.03)
-	lg.polygon("fill", 560, 0, 585, 0, 355, H, 330, H)
 
 	Keys.draw(self.keyDepth, Walkman.TWINS)
 	Battery.draw()

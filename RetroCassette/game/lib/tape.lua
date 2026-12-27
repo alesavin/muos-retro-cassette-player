@@ -8,6 +8,19 @@ Tape.GAP = 4
 -- Length assumed for a track until its real duration is known.
 Tape.DEFAULT_DURATION = 210
 
+-- What a tape with sides this long (in seconds) is sold as: "C60" has two
+-- sides of 30 minutes. The shortest usual tape the side fits on; past C120,
+-- the next ten minutes.
+function Tape.size(side)
+	local minutes = 2 * side / 60
+	for _, c in ipairs({ 46, 60, 90, 120 }) do
+		if minutes <= c then
+			return "C" .. c
+		end
+	end
+	return string.format("C%d", math.ceil(minutes / 10) * 10)
+end
+
 function Tape.new(paths)
 	local self = setmetatable({ tracks = {} }, Tape)
 	for i, p in ipairs(paths) do

@@ -1,6 +1,6 @@
--- Folder lengths for the library, measured only when wanted: once the
--- selection has rested on a folder (or a single) for DELAY seconds, a thread
--- of its own lists every song under it, at any depth, and reads their lengths
+-- Folder lengths for the library, measured only when wanted: once the box has
+-- been still for DELAY seconds, the chosen folder (or single) and then the
+-- others in view are measured one after another. A thread of its own lists every song under it, at any depth, and reads their lengths
 -- (headers only, like the tape's). The total is kept for the rest of the run,
 -- and so is every subfolder's on the way down and every song's, so opening a
 -- measured folder shows its folders' and songs' lengths at once. Inside a
@@ -84,7 +84,7 @@ Lengths.THREAD = THREAD -- for the tests
 
 local thread, jobs, results
 local known = {} -- path (folder or song) -> seconds, or false: nothing to measure
-local wanted, since -- the selection, and when it was chosen
+local wanted, since -- what to measure next, and since when the box has been still
 local work -- the measurement under way: { path, root, id }
 local nextId = 0
 
@@ -103,11 +103,16 @@ function Lengths.get(path)
 	return known[path] or nil
 end
 
+-- True once a folder, single or song has been measured, whether or not that
+-- found a length.
+function Lengths.measured(path)
+	return known[path] ~= nil
+end
+
 -- What the library wants measured now: a folder or single's path, or nil.
-function Lengths.want(path, now)
-	if path ~= wanted then
-		wanted, since = path, now
-	end
+-- still: when the box last moved; measuring waits until DELAY after that.
+function Lengths.want(path, still)
+	wanted, since = path, still
 end
 
 -- Starts a wanted measurement once its delay is up and picks up results.

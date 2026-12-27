@@ -12,13 +12,22 @@ end
 
 local Frame = require("lib.frame")
 local Fonts = require("lib.fonts")
+local Real = require("lib.real")
 
--- The app's assets aren't in this game's folder, so read the fonts directly.
-function Fonts.source(name)
-	local f = assert(io.open(GAME .. "/assets/fonts/" .. name .. ".ttf", "rb"))
+-- The app's assets aren't in this game's folder, so read them directly.
+local function asset(path)
+	local f = assert(io.open(GAME .. "/assets/" .. path, "rb"))
 	local data = f:read("*a")
 	f:close()
-	return love.filesystem.newFileData(data, name .. ".ttf")
+	return love.filesystem.newFileData(data, path:match("([^/]+)$"))
+end
+
+function Fonts.source(name)
+	return asset("fonts/" .. name .. ".ttf")
+end
+
+function Real.source(name)
+	return asset("real/" .. name .. ".png")
 end
 
 local function shot(name)
@@ -30,7 +39,7 @@ end
 
 -- Frame number -> step (the loop runs at 30 per second). scripts/screenshots.sh
 -- makes nine albums, in this order: After Hours Jazz Club, Backseat Summer,
--- Coastal Drive, Garage Band Demos, Kitchen Radio, Midnight Synth, ..., then
+-- Coastal Drive, Garage Band Demos and Other Loud Mistakes, Kitchen Radio, Midnight Synth, ..., then
 -- two singles loose at the top: Paper Planes, Rooftop Summer.
 -- Keys: arrows = D-pad, z = A, x = B, a/s/d/f = L1 (REW) / L2 (STOP) / R2 (PLAY) / R1 (FF).
 local steps = {
@@ -57,12 +66,11 @@ local steps = {
 	[400] = function() tap("d") end, -- PLAY: swaps the tape
 	[540] = shot("09-another-tape"),
 	[542] = function() tap("s") for _ = 1, 4 do tap("down") end end, -- library: the single Paper Planes
-	[546] = shot("10a-single-unmeasured"), -- under 0.5 s: no length yet, and no number
 	[600] = shot("10-singles"),
 	[602] = function() tap("d") end, -- PLAY: a single is a tape of its own
 	[740] = shot("11-single-playing"),
-	[742] = function() tap("s") for _ = 1, 6 do tap("up") end tap("right") tap("right") end, -- Garage Band Demos / Rehearsals
-	[750] = shot("12-nested"), -- under 0.5 s: lengths known from Garage Band Demos' measurement
+	[742] = function() tap("s") for _ = 1, 6 do tap("up") end tap("right") tap("right") end, -- Garage Band Demos and Other Loud Mistakes / Rehearsals
+	[750] = shot("12-nested"), -- under 0.5 s: lengths known from Garage Band Demos and Other Loud Mistakes' measurement
 	-- Updates (scripts/screenshots.sh serves a v9.9.9 release from a folder):
 	-- the hint rolls up to "START  check update" after 15 s.
 	[1648] = shot("13a-hint-rolling"),
@@ -76,19 +84,60 @@ local steps = {
 	[2060] = function() love.event.quit() end,
 }
 
--- First rest on each of the first five albums for over half a second, the way
--- someone looks through the box, so their lengths are measured; then go back
--- up to Coastal Drive. The steps above run after this.
-local REST, DOWNS = 45, 4
+-- First leave the box alone for a while: the lengths of all the tapes in view
+-- fill in. Then go down to Coastal Drive. The steps above run after this.
+local REST = 150
 local shifted = {}
 for f, step in pairs(steps) do
-	shifted[f + REST * (DOWNS + 1)] = step
+	shifted[f + REST] = step
 end
 steps = shifted
-for i = 1, DOWNS do
-	steps[REST * i] = function() tap("down") end
+steps[REST - 60] = shot("00-lengths")
+steps[REST] = function() tap("down") tap("down") end
+
+-- Started a second time (scripts/screenshots.sh): the tape from the first run
+-- is still in, paused where it was; PLAY carries on.
+if os.getenv("RC_HARNESS_AGAIN") == "1" then
+	steps = {
+		[60] = shot("17-reopened"),
+		[62] = function() tap("d") end,
+		[180] = shot("18-carries-on"),
+		-- The README's four pictures, one after another: Midnight Synth plays; in
+		-- the box Backseat Summer is chosen; its fourth song plays; inside it.
+		[190] = function() tap("s") for _ = 1, 5 do tap("down") end tap("d") end,
+		[330] = shot("readme-deck"),
+		[332] = function() tap("s") for _ = 1, 4 do tap("up") end end,
+		[480] = shot("readme-library"),
+		[482] = function() tap("right") for _ = 1, 3 do tap("down") end tap("d") end,
+		[690] = shot("readme-deck-2"),
+		[692] = function() tap("s") end,
+		[780] = shot("readme-album"),
+		[790] = function() love.event.quit() end,
+	}
 end
-steps[REST * (DOWNS + 1)] = function() tap("up") tap("up") end -- Coastal Drive
+
+-- The run with long tapes: albums and songs of an hour and more (Night Sessions, Two
+-- Sides, the single Rain on a Tent), and Very Long Names.
+if os.getenv("RC_HARNESS_AGAIN") == "long" then
+	steps = {
+		[90] = shot("long-library"),
+		[92] = function() tap("d") end, -- Night Sessions
+		[200] = shot("long-album"),
+		[202] = function() tap("right") end,
+		[330] = shot("long-album-second"),
+		[332] = function() tap("s") tap("right") end,
+		[400] = shot("long-songs"),
+		[402] = function() tap("left") tap("down") tap("d") end,
+		[520] = shot("long-two-hours"),
+		[522] = function() tap("s") tap("down") tap("down") tap("d") end,
+		[640] = shot("long-single"),
+		[642] = function() tap("s") tap("up") tap("right") end,
+		[700] = shot("long-names"),
+		[702] = function() tap("down") tap("down") tap("d") end,
+		[820] = shot("long-names-playing"),
+		[830] = function() love.event.quit() end,
+	}
+end
 
 local frame = 0
 local update = love.update

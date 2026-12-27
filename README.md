@@ -1,7 +1,7 @@
 # Retro Cassette Player
 
 **Your music as cassette tapes, on a muOS handheld.** Every album becomes a
-tape with its own look, and it plays in a portable cassette player: the keys
+photo-real tape with its own look, and it plays in a portable cassette player: the keys
 stay pressed down, the reels turn, and the tape winds from one reel to the
 other as the album plays.
 
@@ -9,15 +9,16 @@ other as the album plays.
 a `.muxapp` for muOS 2606 and 2612, installed with the Archive Manager ([how to install](#install-on-a-device)).
 From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 
-| Playing Midnight Synth | Playing a song from Coastal Drive |
+| Playing Midnight Synth | Playing a song from Backseat Summer |
 | --- | --- |
-| ![A mint cassette with orange and red stripes playing in the player](docs/deck.png) | ![A chrome cassette with a felt-marker label playing in the player](docs/deck-2.png) |
+| ![A photo-real mint cassette with a cream label and orange and red stripes in the player, the PLAY key of brushed aluminium pressed down](docs/deck.png) | ![A clear blue cassette playing: its reels, tape packs, guide rollers and the tape running round them show through the shell, above a slim label ending in a red and a blue bar](docs/deck-2.png) |
 | **The box of tapes** | **Inside an album** |
-| ![Library: albums as a stack of cassettes with their lengths, a green play sign beside the one in the player](docs/library.png) | ![An album's songs as tapes, a green play sign beside the one playing](docs/album.png) |
+| ![Library: albums as a stack of cassettes with their lengths, their right ends running off the screen, letter cards between them in the left margin, a green play sign beside Midnight Synth, the one in the player, Backseat Summer slid out, a long album name cut short with dots, and an album of over three hours](docs/library.png) | ![Inside Backseat Summer: its songs as clear blue tapes, a green play sign beside Ice Cream Truck, the one playing](docs/album.png) |
 
 The handheld's own screen bezel acts as the player body, so the cassette
 fills the screen, and the transport keys sit on the bottom edge, right above
-the shoulder buttons. There are no on-screen icons or overlays, apart from a
+the shoulder buttons. The cassettes, the keys and the tape head are rendered
+in 3D. There are no on-screen icons or overlays, apart from a
 small battery line between the keys: you can tell what the player is doing
 the way you would with a real one, from the keys that are pressed down, the
 turning reels, how much tape is on each reel and the play head against the
@@ -36,11 +37,13 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   with a few seconds of blank tape between them. The reels show how far you are
   through the whole album, and between them the window shows the time played
   (white) and remaining (amber) on the side, which helps most with long mixes.
+  Marks in the window count the minutes, or the hours on a side of two hours and more.
 - **The library is a box of tapes.** Each album folder, and each song inside
-  one, is a cassette lying in a stack with its spine facing you. Rest on a
-  folder for half a second and the total length of every song under it, at
-  any depth, appears on its spine; the folders inside it and their songs
-  are measured on the way, so opening it shows their lengths at once. A
+  one, is a cassette in a stack, seen at its real proportions with its top edge
+  and paper strip towards you; its right end runs off the screen. The
+  total length of each folder in view, every song under it at any depth,
+  fills in on its spine, the chosen one first; the folders inside it and their
+  songs are measured on the way, so opening it shows their lengths at once. A
   song in a folder shows its number and length.
 - **A song loose at the top of `MUSIC` is a single:** a tape of its own, with
   its own look, that plays just that song.
@@ -48,17 +51,23 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   player to the box and back. A green play sign beside a tape marks the one in
   the player, and inside its album the song playing. PLAY on that tape goes
   back to the player without starting over; PLAY on another one swaps the tape.
+- **The tape stays in when you close the app.** Next time the player opens with
+  it, paused where you stopped; PLAY carries on. The place is also noted every
+  half a minute, so switching the handheld off loses little. A tape that has
+  run to its end isn't put back.
 - **Every tape has its own look**, chosen from its folder's name: shell colour,
   label paper, stripes, the handwriting or typeface of the title and the ink.
-  The cassette in the player looks exactly like its spine in the box.
-- **The label** shows the song under the head and the folder (album or artist) name.
+  The cassette in the player matches its spine in the box. Clear shells show
+  the reels, the rollers and the tape running round them.
+- **The label** shows the song under the head, the folder (album or artist) name
+  and, on solid shells, the size of tape the side would need, from C46 up.
 - **The keys stay down** like real ones. PLAY stays down while playing, sits
   half-way while paused, and FF or REW stays down while winding. They pop up
   with a clunk at the end of the tape.
 - **Volume** is the device's own volume buttons.
 - **A long box shows where you are:** the box label names the letter you're
-  in and a pencil note says "40 of 87", and A–Z divider cards stand between
-  the albums where each letter starts.
+  in and a pencil note says "40 of 87", and A–Z cards stand between the
+  tapes, in the left margin, where each letter starts.
 - **Two cards** show up as **SD1 · MUSIC** and **SD2 · MUSIC**.
 - **Loading:** songs load in the background, so the screen never freezes;
   while a big file loads, PLAY sinks and the head rises like a motor
@@ -181,15 +190,17 @@ RetroCassette/            what gets installed on the device
   glyph/retrocassette.svg icon for the Applications menu
   game/                   LÖVE project
     main.lua              screens and button handling
-    lib/walkman.lua       draws the player: cassette in its style, keys
+    lib/walkman.lua       draws the player: the cassette from its pictures, the tape, head and keys
+    lib/real.lua          the cassette's real sizes and its pictures (assets/real)
+    lib/labels.lua        prints the paper labels in each tape's style
     lib/deck.lua          transport: latching keys, pause, cue/review, music sensor, audio
     lib/tape.lua          tape timeline: songs and gaps on one side
     lib/durations.lua     reads song lengths on a background thread
-    lib/lengths.lua       a folder's total length, measured when you rest on it
+    lib/lengths.lua       total lengths of the folders in view
     lib/browser.lua       folder navigation
     lib/library_view.lua  the box of tapes
     lib/style.lua         a tape's look from a hash of its name
-    lib/tapeart.lua       drawing shared by spines and the cassette
+    lib/tapeart.lua       label colours and stripes
     lib/fonts.lua         label fonts (assets/fonts, free licences)
     lib/frame.lua         frame pacing
     lib/keys.lua          the transport keys, shared by player and library
@@ -200,7 +211,7 @@ RetroCassette/            what gets installed on the device
     lib/fs.lua            SD card access (find / io.open)
     lib/input.lua         gamepad + keyboard to actions, key repeat
     lib/sfx.lua           generated hiss, winding whir and key clunk
-    lib/settings.lua      settings file (last folder)
+    lib/settings.lua      settings files (last folder, the tape in the player and where it is)
     lib/update.lua        checks GitHub releases and downloads an update (START, then A)
     lib/scaler.lua        720x480 canvas scaled to the screen
 scripts/                  package.sh, screenshots.sh, changelog.sh (release notes)
@@ -209,13 +220,14 @@ tests/update_swap.sh      the launcher's update swap and rollback, with a fake L
 tests/launch.sh           the launcher's start on muOS 2606 and 2612, with a fake LÖVE
 .github/workflows/        Test (every pull request) and Release (builds the .muxapp, notes from CHANGELOG.md)
 CHANGELOG.md              a few bullets per release, copied into the GitHub release
-tools/                    screenshot harness and test music generator
+tools/                    screenshot harness, test music generator, and the pictures: pictures.py (cassettes,
+                          from the Android app's renders), render_parts.py (keys) and render_head.py (tape head), both with Blender
 ```
 
 ## Ideas for later
 
 - Read ID3/Vorbis tags for the label
-- Remember where each tape was stopped, like a real cassette does
+- Remember where every tape was stopped, not only the one in the player
 - Side B: flip the tape to play the folder in reverse
 
 ## Licence
