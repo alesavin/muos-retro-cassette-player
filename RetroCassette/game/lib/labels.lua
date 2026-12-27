@@ -105,20 +105,22 @@ function Labels.cassette(st, info)
 	end
 end
 
+-- Where the title starts on the strip below.
+Labels.TOP_TITLE = 36
+
 -- The strip on a tape's top edge in the box: stripes, the title, and sub (its
--- number and length) ending at right.
-function Labels.top(st, title, sub, x, y, w, h, right)
+-- number and length) ending at right. tw: the title's room, which must not
+-- depend on whether sub is known yet or the tape moves, or the title jumps.
+function Labels.top(st, title, sub, x, y, w, h, right, tw)
 	paper(st, x, y, w, h, 2)
 	TapeArt.stripes(st, x + 8, y, 18, h)
-	local tw = right - x - 36
 	if sub then
 		local f = Fonts.get("print", 20)
 		lg.setFont(f)
 		TapeArt.setColor(st.ink, 0.8)
 		lg.printf(sub, x, y + (h - f:getHeight()) / 2, right - x, "right")
-		tw = tw - f:getWidth(sub) - 12
 	end
-	write(st, title, x + 36, y + h * 0.12, tw, math.floor(h * 0.76), 0.93)
+	write(st, title, x + Labels.TOP_TITLE, y + h * 0.12, tw, math.floor(h * 0.76), 0.93)
 end
 
 return Labels

@@ -682,11 +682,83 @@ do
 	check("launch: mux_launch.sh starts on muOS 2606 and 2612", launchOk)
 end
 
--- Long albums and long songs: hour-long mixes, three-hour sets, a day of rain.
+-- Stand-ins for drawing: what's printed is noted, letters are half as wide as high.
+local printed = {}
 do
 	love = love or {}
-	love.graphics = love.graphics or {}
-	package.preload.utf8 = package.preload.utf8 or function() return {} end -- LÖVE's own
+	local font
+	local function noted(text)
+		printed[#printed + 1] = { text = text, size = font.size }
+	end
+	love.graphics = setmetatable({
+		newFont = function(_, size)
+			return { size = size, setFallbacks = function() end, getHeight = function() return size end,
+				getWidth = function(_, text) return #text * size * 0.5 end }
+		end,
+		newImage = function() return { getWidth = function() return 100 end, getHeight = function() return 100 end } end,
+		setFont = function(f) font = f end,
+		transformPoint = function(x, y) return x, y end,
+		print = noted,
+		printf = noted,
+	}, { __index = function() return function() end end })
+	package.preload.utf8 = package.preload.utf8 or function() -- LÖVE's own; plain ASCII here
+		return { len = string.len, offset = function(s) return #s end }
+	end
+end
+
+-- The box: a title is the same size, and cut at the same place, before and
+-- after its length is measured, and while its tape slides out.
+do
+	local View = require("lib.library_view")
+	local names = {}
+	for n = 5, 120, 5 do
+		names[#names + 1] = ("Songs of an Endless Summer Night at the Harbour "):rep(3):sub(1, n - 1) .. "x"
+	end
+	local known
+	local get = Lengths.get
+	Lengths.get = function() return known end
+	local function titleOf(kind, name, length, slide)
+		known = length
+		local path = "/m/MUSIC/" .. (kind == "file" and "Album/" .. name .. ".mp3" or name)
+		local box = { path = fs.parent(path), top = 1, sel = 1, entries = { { kind = kind, name = name, path = path } },
+			isSingle = function() return kind == "single" end, isLong = function() return false end, isRoot = function() return false end }
+		if kind == "single" then
+			box.entries[1].kind = "file"
+		end
+		local view = View.new()
+		view.slide[1] = slide
+		for i = #printed, 1, -1 do
+			printed[i] = nil
+		end
+		view:draw(box)
+		for _, p in ipairs(printed) do
+			local start = p.text:gsub("%.%.%.$", "")
+			if #start > 3 and name:sub(1, #start) == start then
+				return p.text .. " @" .. p.size, p.text ~= name
+			end
+		end
+	end
+	local jumps, cut, whole
+	for _, kind in ipairs({ "dir", "file", "single" }) do
+		for _, name in ipairs(names) do
+			local first, short = titleOf(kind, name, nil, 0)
+			cut, whole = cut or short, whole or not short
+			for _, length in ipairs({ 59, 3599, 3725, 35999, 360000 - 1 }) do
+				for _, slide in ipairs({ 0, 7.3, 15, 40 }) do
+					if not first or titleOf(kind, name, length, slide) ~= first or titleOf(kind, name, nil, slide) ~= first then
+						jumps = jumps or kind .. " " .. name
+					end
+				end
+			end
+		end
+	end
+	Lengths.get = get
+	check("box: a title keeps its size when its length appears or it slides out (" .. tostring(jumps) .. ")", not jumps)
+	check("box: only names too long for the tape are cut short", cut and whole)
+end
+
+-- Long albums and long songs: hour-long mixes, three-hour sets, a day of rain.
+do
 	local Walkman = require("lib.walkman")
 	local Real = require("lib.real")
 	local HOUR = 3600

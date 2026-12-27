@@ -164,9 +164,22 @@ function View:isMoving()
 	return self.moving
 end
 
+-- What a tape's number and length say; either may be missing.
+local function numberAndLength(number, length)
+	return number and length and number .. "  ·  " .. length or number or length
+end
+
+-- The title's room on a tape: what's left when it's slid out and shows a length
+-- of ten hours or more. Always the same, so a title keeps its size when its
+-- length is measured and while it slides.
+local function titleRoom(number)
+	local left = SPINE_X + SLIDE + Real.STRIP_X * Real.SPINE + Labels.TOP_TITLE
+	return TEXT_RIGHT - left - Fonts.get("print", 20):getWidth(numberAndLength(number, "00:00:00")) - 12
+end
+
 -- A tape in the box: the rendered tape, the title's paper strip printed on its
--- top edge. x: its left end; y: the top of its place in the stack.
-local function drawSpine(st, title, sub, x, y, lifted)
+-- top edge, with its number in the folder and its length, if any. x: its left end; y: the top of its place in the stack.
+local function drawSpine(st, title, number, length, x, y, lifted)
 	local mid = y + SPINE_H / 2
 	if lifted then
 		Real.shadow(x + 4, mid - 18, SPINE_W, 56, 8, 14, 0.7)
@@ -174,7 +187,7 @@ local function drawSpine(st, title, sub, x, y, lifted)
 	lg.setColor(1, 1, 1)
 	lg.draw(Real.image("spine-" .. st.shell.name), x - Real.SPINE_LEFT * Real.SPINE, mid - Real.SPINE_TOP * Real.SPINE)
 	local w, h = Real.STRIP_W * Real.SPINE, Real.STRIP_H * Real.SPINE
-	Labels.top(st, title, sub, x + Real.STRIP_X * Real.SPINE, mid - h / 2, w, h, TEXT_RIGHT)
+	Labels.top(st, title, numberAndLength(number, length), x + Real.STRIP_X * Real.SPINE, mid - h / 2, w, h, TEXT_RIGHT, titleRoom(number))
 end
 
 -- A strip of masking tape on the box with the folder's name, and in a long
@@ -301,17 +314,12 @@ function View:draw(browser, playing)
 			local single = browser:isSingle(e.path)
 			-- A single shows only its length, once known; a song in a folder its
 			-- number, then its length.
-			local len = lengthOf(e.path)
-			local sub = len
-			if not single then
-				sub = string.format("%02d", songNo[i]) .. (len and "  ·  " .. len or "")
-			end
-			drawSpine(View.tapeStyle(e.path, single), View.songTitle(e.path), sub, x, y, i == browser.sel)
+			local number = not single and string.format("%02d", songNo[i]) or nil
+			drawSpine(View.tapeStyle(e.path, single), View.songTitle(e.path), number, lengthOf(e.path), x, y, i == browser.sel)
 		else
 			-- At the top level the folders are the cards' MUSIC folders: name them by card.
 			local name = browser.path and e.name or fs.rootLabel(e.path)
-			local sub = lengthOf(e.path)
-			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), sub, x, y, i == browser.sel)
+			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), nil, lengthOf(e.path), x, y, i == browser.sel)
 		end
 	end
 	-- Each tape covers the front of the one above; the chosen one lies over all.
