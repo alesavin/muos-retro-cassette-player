@@ -4,6 +4,11 @@ A few short bullets per release, newest first. The release workflow copies the
 section for the version it builds into the GitHub release, and refuses to
 release a version that has no section here.
 
+## 0.4.2
+
+- Starts on muOS 2612 (Supernova); 2606 still works
+- On 2612, install this version by hand: 0.4.0 and 0.4.1 don't start there, so they can't update themselves
+
 ## 0.4.1
 
 - The version is pencilled small in the library's top-right corner

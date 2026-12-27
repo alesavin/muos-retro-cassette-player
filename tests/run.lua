@@ -603,6 +603,18 @@ do
 	check("update: mux_launch.sh swaps and rolls back", swapOk)
 end
 
+-- mux_launch.sh finds LÖVE and muOS's helpers on each muOS version.
+do
+	local p = io.popen("sh tests/launch.sh 2>&1; echo \"exit=$?\"")
+	local out = p:read("*a")
+	p:close()
+	local launchOk = out:match("exit=0%s*$") ~= nil
+	if not launchOk then
+		io.write(out)
+	end
+	check("launch: mux_launch.sh starts on muOS 2606 and 2612", launchOk)
+end
+
 sh("rm -rf '" .. tmp .. "'")
 print(string.format("%d/%d checks passed", count - failures, count))
 os.exit(failures == 0 and 0 or 1)

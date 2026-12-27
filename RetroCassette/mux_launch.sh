@@ -3,7 +3,7 @@
 # ICON: retrocassette
 # GRID: Cassette
 
-# Follows the launcher of muOS's own LÖVE app (2048 Plus) in muOS 2606.
+# Follows the launcher of muOS's own LÖVE app (2048 Plus) in muOS 2606 and 2612.
 # The app's name and help text for the menu come from mux_lang.ini.
 
 APP_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -75,21 +75,25 @@ roll_back() {
 }
 
 # muOS helpers: config access, app setup (governor, SDL, foreground process) and CAFFEINE.
+# Loading a file that isn't there ends the script at once, so check each one:
+# muOS drops them between versions (stage.sh is gone since 2612).
 if [ -f /opt/muos/script/var/retro.sh ]; then
-	. /opt/muos/script/var/stage.sh
-	. /opt/muos/script/var/retro.sh
-	. /opt/muos/script/var/service.sh
+	for HELPER in stage retro service; do
+		[ -f "/opt/muos/script/var/$HELPER.sh" ] && . "/opt/muos/script/var/$HELPER.sh"
+	done
 elif [ -f /opt/muos/script/var/func.sh ]; then
 	. /opt/muos/script/var/func.sh
 fi
 
-# LÖVE runtime: one bundled in bin/, else the one muOS ships with 2048 Plus, else PATH.
-MUOS_LOVE_DIR="${MUOS_SHARE_DIR:-/opt/muos/share}/application/2048 Plus/.game/bin"
+# LÖVE runtime: one bundled in bin/, else the one muOS ships (shared by all
+# apps since 2612, inside 2048 Plus before that), else PATH.
+MUOS_SHARE="${MUOS_SHARE_DIR:-/opt/muos/share}"
 LOVE=""
-for DIR in "$APP_DIR/bin" "$MUOS_LOVE_DIR"; do
+LOVE_LIBS=""
+for DIR in "$APP_DIR/bin" "$MUOS_SHARE/runtime/love" "$MUOS_SHARE/application/2048 Plus/.game/bin"; do
 	if [ -x "$DIR/love" ]; then
 		LOVE="$DIR/love"
-		export LD_LIBRARY_PATH="$DIR/libs.aarch64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+		[ -d "$DIR/libs.aarch64" ] && LOVE_LIBS="$DIR/libs.aarch64"
 		break
 	fi
 done
@@ -119,14 +123,22 @@ if command -v GET_VAR >/dev/null 2>&1; then
 fi
 
 export SDL_GAMECONTROLLERCONFIG_FILE="/usr/lib/gamecontrollerdb.txt"
-# Point SDL at the Mali EGL driver, as muOS does for its own LÖVE app.
-for MALI in /usr/lib/libmali.so /usr/lib/aarch64-linux-gnu/libmali.so; do
-	if [ -e "$MALI" ]; then
-		export SDL_VIDEO_EGL_DRIVER="$MALI"
-		export SDL_OPENGL_ES_DRIVER=1
-		break
-	fi
-done
+if [ -n "$LOVE_LIBS" ]; then
+	# This LÖVE brings its own libraries. Point SDL at the Mali EGL driver, past
+	# the libEGL among them, as muOS 2606 does for its own LÖVE app.
+	export LD_LIBRARY_PATH="$LOVE_LIBS${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+	for MALI in /usr/lib/libmali.so /usr/lib/aarch64-linux-gnu/libmali.so; do
+		if [ -e "$MALI" ]; then
+			export SDL_VIDEO_EGL_DRIVER="$MALI"
+			export SDL_OPENGL_ES_DRIVER=1
+			break
+		fi
+	done
+else
+	# muOS's own build (2612) uses the system's libraries: put them before the
+	# menu's, which the helpers above add.
+	export LD_LIBRARY_PATH="/usr/lib:/usr/lib/aarch64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
 
 # Keep settings next to the app instead of in the shared home folder.
 export XDG_DATA_HOME="$DATA_DIR"

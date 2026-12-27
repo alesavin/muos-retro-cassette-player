@@ -12,7 +12,7 @@ library spine and the cassette in the player.
 
 ## Commands
 
-- `luajit tests/run.lua`: headless tests (LÖVE APIs are stubbed). Run after any change to `fs`, `browser`, `style`, `tape`, `deck`, `update` or `mux_launch.sh` (it also runs `tests/update_swap.sh`, the launcher's update swap and rollback).
+- `luajit tests/run.lua`: headless tests (LÖVE APIs are stubbed). Run after any change to `fs`, `browser`, `style`, `tape`, `deck`, `update` or `mux_launch.sh` (it also runs `tests/update_swap.sh`, the launcher's update swap and rollback, and `tests/launch.sh`, its start on each muOS version).
 - `scripts/screenshots.sh`: runs the real app under xvfb with scripted input and writes PNGs to `~/.local/share/love/rc-harness/`. Look at them after any drawing change.
 - `scripts/package.sh <version>`: builds `dist/RetroCassette-<version>.muxapp`.
 - `scripts/changelog.sh <version>`: prints that version's bullets from `CHANGELOG.md`; the Release workflow puts them at the top of the GitHub release and stops if they're missing.

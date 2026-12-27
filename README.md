@@ -6,7 +6,7 @@ stay pressed down, the reels turn, and the tape winds from one reel to the
 other as the album plays.
 
 **[⬇ Download the latest release](https://github.com/alesavin/muos-retro-cassette-player/releases/latest)**:
-a `.muxapp` for muOS 2606, installed with the Archive Manager ([how to install](#install-on-a-device)).
+a `.muxapp` for muOS 2606 and 2612, installed with the Archive Manager ([how to install](#install-on-a-device)).
 From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 
 | Playing Midnight Synth | Playing a song from Coastal Drive |
@@ -126,7 +126,8 @@ Set `RC_MUSIC_DIR` to use a different folder.
 
 ## Install on a device
 
-Made for muOS 2606 (Andromeda).
+Made for muOS 2606 (Andromeda) and 2612 (Supernova). On 2612 use 0.4.2 or later;
+older versions don't start there.
 
 1. Download `RetroCassette-<version>.muxapp` from the [Releases](https://github.com/alesavin/muos-retro-cassette-player/releases) page (what changed is in [CHANGELOG.md](CHANGELOG.md)), or build it with `scripts/package.sh <version>`.
 2. Copy the `.muxapp` to the `ARCHIVE` folder at the top of the SD card
@@ -143,10 +144,11 @@ sha256, installs it and restarts the app. Settings are kept, and if the new
 version doesn't start the old one comes back. Without Wi-Fi the hint says
 "offline", then "install by hand": install the new `.muxapp` as above.
 Versions before 0.4.0 can't update themselves, so install 0.4.0 or later by
-hand once.
+hand once. The same goes for 0.4.0 and 0.4.1 on muOS 2612: they don't start
+there, so install 0.4.2 or later by hand.
 
-The app runs on the LÖVE runtime that muOS ships with its built-in 2048 Plus
-app, so nothing extra needs installing. A runtime copied into
+The app runs on the LÖVE runtime that muOS ships for its built-in apps such as
+2048 Plus, so nothing extra needs installing. A runtime copied into
 `RetroCassette/bin/` takes priority (see [RetroCassette/bin/README.md](RetroCassette/bin/README.md)).
 While the app is open the device won't go to sleep, so music keeps playing.
 Output from the app goes to `RetroCassette/data/log.txt`, updates are noted in
@@ -165,7 +167,7 @@ RC_MUSIC_DIR=~/Music love RetroCassette/game
 Checks:
 
 ```sh
-luajit tests/run.lua       # file listing, browser, styles, tape timeline, transport logic and updates (with the launcher's swap), LÖVE stubbed out
+luajit tests/run.lua       # file listing, browser, styles, tape timeline, transport logic and updates (with the launcher's swap and start), LÖVE stubbed out
 scripts/screenshots.sh     # runs the real app headless and saves screenshots (needs love, xvfb-run, python3)
 ```
 
@@ -204,6 +206,7 @@ RetroCassette/            what gets installed on the device
 scripts/                  package.sh, screenshots.sh, changelog.sh (release notes)
 tests/run.lua             headless tests
 tests/update_swap.sh      the launcher's update swap and rollback, with a fake LÖVE
+tests/launch.sh           the launcher's start on muOS 2606 and 2612, with a fake LÖVE
 .github/workflows/        Test (every pull request) and Release (builds the .muxapp, notes from CHANGELOG.md)
 CHANGELOG.md              a few bullets per release, copied into the GitHub release
 tools/                    screenshot harness and test music generator
