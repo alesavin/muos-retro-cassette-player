@@ -4,12 +4,14 @@ A few short bullets per release, newest first. The release workflow copies the
 section for the version it builds into the GitHub release, and refuses to
 release a version that has no section here.
 
-## 0.4.3
+## 0.5.0
 
+- A photo-real look: cassettes, keys and tape head rendered in 3D; clear shells show the reels and tape inside
+- Bigger tapes in the library, in a real cassette's proportions
 - The last tape is still in when you open the app, paused where you stopped
 - Lengths fill in for every tape in view, not only the one you rest on
 - Labels that had rainbow stripes now carry a red and a blue bar, as real tapes did
-- The label shows the tape's size, such as C46 or C90
+- Solid tapes show their size on the label, such as C46 or C90
 
 ## 0.4.2
 

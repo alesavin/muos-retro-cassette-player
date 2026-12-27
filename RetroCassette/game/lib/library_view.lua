@@ -1,13 +1,15 @@
 -- The library as a box of tapes: every folder (album) and song is a cassette
--- lying in a stack with its spine facing you. The selected tape slides out.
+-- standing on black cloth, its top edge towards you (pictures rendered for the
+-- Android app, lib/real.lua) with a paper strip naming it. The selected tape slides out.
 -- Songs wear their folder's style, the same as the cassette in the player.
 local Battery = require("lib.battery")
 local Browser = require("lib.browser")
 local Fonts = require("lib.fonts")
 local Keys = require("lib.keys")
+local Labels = require("lib.labels")
 local Lengths = require("lib.lengths")
+local Real = require("lib.real")
 local Style = require("lib.style")
-local TapeArt = require("lib.tapeart")
 local fs = require("lib.fs")
 local ui = require("lib.ui")
 local lg = love.graphics
@@ -16,8 +18,9 @@ local View = {}
 View.__index = View
 
 local W = 720
-local SPINE_X, SPINE_W, SPINE_H = 40, 600, 38
-local STACK_Y, PITCH = 44, 43
+local SPINE_X, SPINE_W, SPINE_H = 40, 693, 60
+local STACK_Y, PITCH = 44, 64
+local TEXT_RIGHT = 674 -- numbers and lengths end here, clear of the letter cards
 local SLIDE = 40
 
 -- The player's keys at the bottom, with the buttons that do the same printed
@@ -28,7 +31,7 @@ local TWINS_TAPE_IN = { stop = { "B" }, play = { "A" } }
 
 -- The inside of the box, and the play sign beside the tape in the player (the
 -- battery line's green).
-local BOX = { 0.10, 0.10, 0.11 }
+local BOX = { 0.035, 0.035, 0.038 }
 local PLAYING = { 0.35, 0.85, 0.30 }
 
 -- The hint between the keys. With more than one line (an update's question,
@@ -160,46 +163,19 @@ function View:isMoving()
 	return self.moving
 end
 
+-- A tape in the box: the rendered tape, the title's paper strip printed on its
+-- top edge. x: its left end; y: the top of its place in the stack.
 local function drawSpine(st, title, sub, x, y, lifted)
-	local w, h = SPINE_W, SPINE_H
-	lg.setColor(0, 0, 0, lifted and 0.5 or 0.3)
-	lg.rectangle("fill", x + 3, y + 4, w, h, 6, 6)
-	TapeArt.shell(st)
-	lg.rectangle("fill", x, y, w, h, 6, 6)
-	TapeArt.ribs(st, x, y, w, h, 9)
-	lg.setColor(1, 1, 1, 0.12)
-	lg.rectangle("fill", x + 4, y + 2, w - 8, 2, 1, 1)
-
-	-- Paper label with the stripes at both ends.
-	local lx, ly, lw, lh = x + 34, y + 5, w - 68, h - 10
-	TapeArt.setColor(st.paper)
-	lg.rectangle("fill", lx, ly, lw, lh, 2, 2)
-	TapeArt.stripes(st, lx, ly, 14, lh)
-	TapeArt.stripes(st, lx + lw - 14, ly, 14, lh)
-
-	local tw = lw - 90
-	local f = Fonts.fit(st.font, title, tw, lh * 0.85)
-	lg.setFont(f)
-	TapeArt.setColor(st.ink)
-	lg.push()
-	lg.translate(lx + 24, ly + (lh - f:getHeight()) / 2)
-	lg.rotate(st.tilt)
-	lg.print(ui.ellipsize(f, title, tw), 0, 0)
-	lg.pop()
-	if sub then
-		lg.setFont(Fonts.get("print", 14))
-		TapeArt.setColor(st.ink, 0.75)
-		lg.printf(sub, lx, ly + lh / 2 - 10, lw - 22, "right")
+	local mid = y + SPINE_H / 2
+	if lifted then
+		Real.shadow(x + 4, mid - 18, SPINE_W, 56, 8, 14, 0.7)
 	end
-
-	-- Side letters moulded into the shell ends.
-	lg.setFont(Fonts.get("print", 13))
-	TapeArt.onShell(st, 0.45)
-	lg.print("A", x + 13, y + h / 2 - 9)
-	lg.print("A", x + w - 22, y + h / 2 - 9)
+	lg.setColor(1, 1, 1)
+	lg.draw(Real.image("spine-" .. st.shell.name), x - Real.SPINE_LEFT * Real.SPINE, mid - Real.SPINE_TOP * Real.SPINE)
+	local w, h = Real.STRIP_W * Real.SPINE, Real.STRIP_H * Real.SPINE
+	Labels.top(st, title, sub, x + Real.STRIP_X * Real.SPINE, mid - h / 2, w, h, TEXT_RIGHT)
 end
 
--- A strip of masking tape on the box with the folder's name.
 -- A strip of masking tape on the box with the folder's name, and in a long
 -- box a pencilled note of where you are ("40 of 87").
 local function drawBoxLabel(text, note)
@@ -236,9 +212,9 @@ local function drawPlaying(y)
 	local size = 20
 	local x, top = 12, y + (SPINE_H - size) / 2
 	lg.setColor(0, 0, 0, 0.4)
-	ui.icon("play", x + 1, top + 2, size)
+	ui.playSign(x + 1, top + 2, size)
 	lg.setColor(PLAYING)
-	ui.icon("play", x, top, size)
+	ui.playSign(x, top, size)
 end
 
 local function drawNote(text)
@@ -291,11 +267,6 @@ function View:draw(browser, playing)
 	-- Inside of a box.
 	lg.setColor(BOX)
 	lg.rectangle("fill", 0, 0, W, 480)
-	lg.setColor(0, 0, 0, 0.06)
-	lg.setLineWidth(1)
-	for y = 0, 480, 6 do
-		lg.line(0, y, W, y + 3)
-	end
 
 	local entries = browser.entries
 	if #entries == 0 then
@@ -313,7 +284,7 @@ function View:draw(browser, playing)
 	end
 
 	local first = math.max(1, math.floor(self.offset) - 1)
-	for i = first, math.min(#entries, first + Browser.ROWS + 2) do
+	local function drawEntry(i)
 		local e = entries[i]
 		local y = STACK_Y + (i - self.offset) * PITCH
 		local x = SPINE_X + (self.slide[i] or 0)
@@ -338,6 +309,15 @@ function View:draw(browser, playing)
 			drawSpine(Style.of(browser.path and fs.basename(e.path) or name), ui.safe(name), sub, x, y, i == browser.sel)
 		end
 	end
+	-- Each tape covers the front of the one above; the chosen one lies over all.
+	for i = first, math.min(#entries, first + Browser.ROWS + 2) do
+		if i ~= browser.sel then
+			drawEntry(i)
+		end
+	end
+	if entries[browser.sel] then
+		drawEntry(browser.sel)
+	end
 
 	-- In a long box of albums, divider cards mark where each letter starts.
 	local long = browser:isLong()
@@ -347,7 +327,7 @@ function View:draw(browser, playing)
 			if e.kind == "dir" then
 				local letter = Browser.initial(e.name)
 				if i == 1 or entries[i - 1].kind ~= "dir" or Browser.initial(entries[i - 1].name) ~= letter then
-					drawDivider(ui.safe(letter), STACK_Y + (i - self.offset) * PITCH - 6)
+					drawDivider(ui.safe(letter), STACK_Y + (i - self.offset) * PITCH + 16)
 				end
 			end
 		end

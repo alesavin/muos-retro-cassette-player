@@ -1,4 +1,4 @@
--- Drawing shared by the library spines and the cassette in the player.
+-- Colours and stripes shared by the labels in the box and in the player.
 local lg = love.graphics
 
 local TapeArt = {}
@@ -29,32 +29,6 @@ function TapeArt.stripes(st, x, y, w, h)
 		lg.rectangle("fill", x, y + (i - 1) * bh, w, bh + 0.5)
 	end
 	return true
-end
-
--- Shell colour, slightly see-through for clear shells.
-function TapeArt.shell(st)
-	TapeArt.setColor(st.shell.color, st.shell.clear and 0.88 or 1)
-end
-
--- A colour that reads on the shell: dark on light shells, light on dark ones.
-function TapeArt.onShell(st, a)
-	if st.shell.light then
-		lg.setColor(0, 0, 0, a)
-	else
-		lg.setColor(1, 1, 1, a)
-	end
-end
-
--- Ribs on clear shells, as seen through the plastic.
-function TapeArt.ribs(st, x, y, w, h, step)
-	if not st.shell.clear then
-		return
-	end
-	lg.setColor(1, 1, 1, 0.10)
-	lg.setLineWidth(1)
-	for i = step, w - 1, step do
-		lg.line(x + i, y + 2, x + i, y + h - 2)
-	end
 end
 
 return TapeArt

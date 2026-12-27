@@ -1,8 +1,9 @@
 -- The four transport keys along the bottom edge, above the real shoulder
 -- buttons (L1 L2 ... R2 R1 on the RG34XXSP hinge). Used by the player and the
--- library, so the same button always looks the same.
+-- library, so the same button always looks the same. Rendered in Blender under
+-- the cassette's lamp.
 local Fonts = require("lib.fonts")
-local ui = require("lib.ui")
+local Real = require("lib.real")
 local lg = love.graphics
 
 local Keys = {}
@@ -15,51 +16,33 @@ Keys.LAYOUT = {
 	{ name = "ff", action = "r1", x = 602 },
 }
 
-local W, TOP, TRAVEL = 110, 444, 16
-local ICON = 18 -- symbol size
+local TOP, TRAVEL = 444, 16
 local TWIN_SIZE = 13 -- the optional twin buttons are printed small and grey
 
--- Width of a key's symbol(s).
-local function symbolWidth(name)
-	if name == "play" then
-		return 2 * ICON + 4
-	end
-	return ICON
-end
+-- Where the twins are printed: past the symbol, which is moulded into the key's
+-- picture (tools/render_parts.py).
+local TWIN_X = { rew = 64, stop = 64, play = 77, ff = 64 }
 
-local function symbol(name, x, y)
-	if name == "stop" then
-		-- EJECT (the key is still called "stop" in the layout)
-		ui.icon("eject", x, y, ICON)
-	elseif name == "play" then
-		-- PLAY/PAUSE
-		ui.icon("play", x, y, ICON)
-		ui.icon("pause", x + ICON + 6, y, ICON)
-	else
-		ui.icon(name, x, y, ICON)
-	end
-end
+Keys.TWIN_INK = { 0.10, 0.10, 0.12, 0.85 }
 
 -- depth[name]: 0 up .. 1 fully down. twins[name]: a list of other buttons that
 -- do the same thing, printed small and grey beside the symbol (optional).
 function Keys.draw(depth, twins)
 	for _, k in ipairs(Keys.LAYOUT) do
-		local top = TOP + (depth[k.name] or 0) * TRAVEL
-		lg.setColor(0.55, 0.56, 0.58)
-		lg.rectangle("fill", k.x, top, W, 60, 6, 6)
-		lg.setColor(0.80, 0.81, 0.83)
-		lg.rectangle("fill", k.x + 2, top, W - 4, 54, 6, 6)
+		local down = depth[k.name] or 0
+		local top = TOP + down * TRAVEL
+		local img = Real.image("key-" .. k.name)
+		Real.shadow(k.x + 3, top + 1, img:getWidth() - 4, img:getHeight(), 7, 7 - 3 * down, 0.6)
+		-- A key pressed in gets a little less light.
+		local light = 1 - 0.18 * down
+		lg.setColor(light, light, light)
+		lg.draw(img, k.x, top)
 		local twin = twins and twins[k.name] and table.concat(twins[k.name], " ")
-		local f = Fonts.get("print", TWIN_SIZE)
-		local width = symbolWidth(k.name) + (twin and f:getWidth(twin) + 7 or 0)
-		local x = k.x + (W - width) / 2
-		local cy = top + 18
-		lg.setColor(0.30, 0.31, 0.33)
-		symbol(k.name, x, cy - ICON / 2)
 		if twin then
+			local f = Fonts.get("print", TWIN_SIZE)
 			lg.setFont(f)
-			lg.setColor(0.45, 0.46, 0.48)
-			lg.print(twin, x + symbolWidth(k.name) + 7, cy - f:getHeight() / 2)
+			lg.setColor(Keys.TWIN_INK)
+			lg.print(twin, k.x + TWIN_X[k.name], top + 18 - f:getHeight() / 2)
 		end
 	end
 end

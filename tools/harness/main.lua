@@ -12,13 +12,22 @@ end
 
 local Frame = require("lib.frame")
 local Fonts = require("lib.fonts")
+local Real = require("lib.real")
 
--- The app's assets aren't in this game's folder, so read the fonts directly.
-function Fonts.source(name)
-	local f = assert(io.open(GAME .. "/assets/fonts/" .. name .. ".ttf", "rb"))
+-- The app's assets aren't in this game's folder, so read them directly.
+local function asset(path)
+	local f = assert(io.open(GAME .. "/assets/" .. path, "rb"))
 	local data = f:read("*a")
 	f:close()
-	return love.filesystem.newFileData(data, name .. ".ttf")
+	return love.filesystem.newFileData(data, path:match("([^/]+)$"))
+end
+
+function Fonts.source(name)
+	return asset("fonts/" .. name .. ".ttf")
+end
+
+function Real.source(name)
+	return asset("real/" .. name .. ".png")
 end
 
 local function shot(name)
@@ -93,7 +102,11 @@ if os.getenv("RC_HARNESS_AGAIN") == "1" then
 		[60] = shot("17-reopened"),
 		[62] = function() tap("d") end,
 		[180] = shot("18-carries-on"),
-		[190] = function() love.event.quit() end,
+		-- Backseat Summer, a clear tape, from its second song (README picture).
+		[190] = function() tap("s") tap("down") tap("right") end,
+		[195] = function() tap("down") tap("d") end,
+		[400] = shot("19-clear-tape"),
+		[410] = function() love.event.quit() end,
 	}
 end
 

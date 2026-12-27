@@ -5,7 +5,7 @@ local Browser = {}
 Browser.__index = Browser
 
 -- Tapes visible in the stack at once.
-Browser.ROWS = 9
+Browser.ROWS = 6
 
 function Browser.new(roots)
 	local self = setmetatable({}, Browser)

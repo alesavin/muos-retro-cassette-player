@@ -1,7 +1,7 @@
 # Retro Cassette Player
 
 **Your music as cassette tapes, on a muOS handheld.** Every album becomes a
-tape with its own look, and it plays in a portable cassette player: the keys
+photo-real tape with its own look, and it plays in a portable cassette player: the keys
 stay pressed down, the reels turn, and the tape winds from one reel to the
 other as the album plays.
 
@@ -9,15 +9,16 @@ other as the album plays.
 a `.muxapp` for muOS 2606 and 2612, installed with the Archive Manager ([how to install](#install-on-a-device)).
 From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 
-| Playing Midnight Synth | Playing a song from Coastal Drive |
+| Playing Midnight Synth | Playing a song from Backseat Summer |
 | --- | --- |
-| ![A mint cassette with orange and red stripes playing in the player](docs/deck.png) | ![A chrome cassette with a felt-marker label playing in the player](docs/deck-2.png) |
+| ![A photo-real mint cassette with a cream label and orange and red stripes in the player, the PLAY key of brushed aluminium pressed down](docs/deck.png) | ![A clear blue cassette playing: its reels, tape packs, guide rollers and the tape running round them show through the shell, above a slim label ending in a red and a blue bar](docs/deck-2.png) |
 | **The box of tapes** | **Inside an album** |
-| ![Library: albums as a stack of cassettes with their lengths, a green play sign beside the one in the player](docs/library.png) | ![An album's songs as tapes, a green play sign beside the one playing](docs/album.png) |
+| ![Library: albums as a stack of cassettes with their lengths, their right ends running off the screen under the letter cards, a green play sign beside the one in the player](docs/library.png) | ![An album's songs as tapes, a green play sign beside the one playing](docs/album.png) |
 
 The handheld's own screen bezel acts as the player body, so the cassette
 fills the screen, and the transport keys sit on the bottom edge, right above
-the shoulder buttons. There are no on-screen icons or overlays, apart from a
+the shoulder buttons. The cassettes, the keys and the tape head are rendered
+in 3D. There are no on-screen icons or overlays, apart from a
 small battery line between the keys: you can tell what the player is doing
 the way you would with a real one, from the keys that are pressed down, the
 turning reels, how much tape is on each reel and the play head against the
@@ -37,7 +38,8 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   through the whole album, and between them the window shows the time played
   (white) and remaining (amber) on the side, which helps most with long mixes.
 - **The library is a box of tapes.** Each album folder, and each song inside
-  one, is a cassette lying in a stack with its spine facing you. The
+  one, is a cassette in a stack, seen at its real proportions with its top edge
+  and paper strip towards you; its right end runs off the screen. The
   total length of each folder in view, every song under it at any depth,
   fills in on its spine, the chosen one first; the folders inside it and their
   songs are measured on the way, so opening it shows their lengths at once. A
@@ -54,9 +56,10 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   run to its end isn't put back.
 - **Every tape has its own look**, chosen from its folder's name: shell colour,
   label paper, stripes, the handwriting or typeface of the title and the ink.
-  The cassette in the player looks exactly like its spine in the box.
+  The cassette in the player matches its spine in the box. Clear shells show
+  the reels, the rollers and the tape running round them.
 - **The label** shows the song under the head, the folder (album or artist) name
-  and the size of tape the side would need, from C46 up.
+  and, on solid shells, the size of tape the side would need, from C46 up.
 - **The keys stay down** like real ones. PLAY stays down while playing, sits
   half-way while paused, and FF or REW stays down while winding. They pop up
   with a clunk at the end of the tape.
@@ -186,7 +189,9 @@ RetroCassette/            what gets installed on the device
   glyph/retrocassette.svg icon for the Applications menu
   game/                   LÖVE project
     main.lua              screens and button handling
-    lib/walkman.lua       draws the player: cassette in its style, keys
+    lib/walkman.lua       draws the player: the cassette from its pictures, the tape, head and keys
+    lib/real.lua          the cassette's real sizes and its pictures (assets/real)
+    lib/labels.lua        prints the paper labels in each tape's style
     lib/deck.lua          transport: latching keys, pause, cue/review, music sensor, audio
     lib/tape.lua          tape timeline: songs and gaps on one side
     lib/durations.lua     reads song lengths on a background thread
@@ -194,7 +199,7 @@ RetroCassette/            what gets installed on the device
     lib/browser.lua       folder navigation
     lib/library_view.lua  the box of tapes
     lib/style.lua         a tape's look from a hash of its name
-    lib/tapeart.lua       drawing shared by spines and the cassette
+    lib/tapeart.lua       label colours and stripes
     lib/fonts.lua         label fonts (assets/fonts, free licences)
     lib/frame.lua         frame pacing
     lib/keys.lua          the transport keys, shared by player and library
@@ -214,7 +219,8 @@ tests/update_swap.sh      the launcher's update swap and rollback, with a fake L
 tests/launch.sh           the launcher's start on muOS 2606 and 2612, with a fake LÖVE
 .github/workflows/        Test (every pull request) and Release (builds the .muxapp, notes from CHANGELOG.md)
 CHANGELOG.md              a few bullets per release, copied into the GitHub release
-tools/                    screenshot harness and test music generator
+tools/                    screenshot harness, test music generator, and the pictures: pictures.py (cassettes,
+                          from the Android app's renders) and render_parts.py (keys and head, with Blender)
 ```
 
 ## Ideas for later
