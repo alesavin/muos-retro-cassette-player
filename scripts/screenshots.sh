@@ -44,6 +44,19 @@ song "$WORK/MUSIC/Garage Band Demos/Rehearsals/2019/Take Two.wav" "Take Two"
 song "$WORK/MUSIC/Paper Planes.wav" "Paper Planes"
 song "$WORK/MUSIC/Rooftop Summer.wav" "Rooftop Summer"
 
+# Long ones, for a run of their own: a three-hour album of hour-long songs, an album
+# just under two hours, and a five-hour single.
+long() {
+	mkdir -p "$(dirname "$WORK/LONG/MUSIC/$1")"
+	python3 "$ROOT/tools/make_test_music.py" "$WORK/LONG/MUSIC/$1" "$2"
+}
+long "Night Sessions/01 - Doors Open (Live at the Harbour, Complete Set).wav" 3725
+long "Night Sessions/02 - Second Set.wav" 3980
+long "Night Sessions/03 - Until Sunrise.wav" 4210
+long "Two Sides/01 - Side One.wav" 3500
+long "Two Sides/02 - Side Two.wav" 3650
+long "Rain on a Tent.wav" 18000
+
 # A newer release to update to, served from a folder (curl reads file:// too).
 mkdir -p "$WORK/app/game" "$WORK/srv/build/RetroCassette/game"
 echo vX.Y.Z >"$WORK/app/version.txt" # what README screenshots show in the corner
@@ -62,11 +75,18 @@ echo 70 >"$WORK/capacity"
 echo Discharging >"$WORK/status"
 
 # RC_SD1_MOUNT: show the test folder as if it were on the first SD card.
-# Run twice: the second start finds the first one's tape still in.
-for AGAIN in "" 1; do
-	GAME="$ROOT/RetroCassette/game" RC_HARNESS_AGAIN="$AGAIN" RC_MUSIC_DIR="$WORK/MUSIC" RC_SD1_MOUNT="$WORK" RC_BATTERY_CAPACITY="$WORK/capacity" ALSOFT_DRIVERS=null \
+run() { # run WHICH MUSIC-PARENT
+	GAME="$ROOT/RetroCassette/game" RC_HARNESS_AGAIN="$1" RC_MUSIC_DIR="$2/MUSIC" RC_SD1_MOUNT="$2" RC_BATTERY_CAPACITY="$WORK/capacity" ALSOFT_DRIVERS=null \
 		RC_APP_DIR="$WORK/app" RC_UPDATE_API="file://$WORK/srv/latest.json" \
 		xvfb-run -a -s "-screen 0 720x480x24" love "$ROOT/tools/harness" 2>&1 | grep -v '^ALSA' || true
-done
+}
+
+# The long tapes, beside the others, with settings of their own.
+XDG_DATA_HOME="$WORK/data" run long "$WORK/LONG" &
+# Twice: the second start finds the first one's tape still in.
+run "" "$WORK"
+run 1 "$WORK"
+wait
+cp "$WORK"/data/love/rc-harness/long-*.png "$OUT"
 
 ls "$OUT"/*.png

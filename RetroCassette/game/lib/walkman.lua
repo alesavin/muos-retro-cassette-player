@@ -84,7 +84,8 @@ function Walkman:update(dt, state)
 	local v = state.speed * PLAY_SPEED
 	self.angleL = (self.angleL - v / rl * dt) % (2 * math.pi)
 	self.angleR = (self.angleR - v / rr * dt) % (2 * math.pi)
-	self.angleRoller = (self.angleRoller + v / Real.ROLL_R * dt) % (2 * math.pi)
+	-- The guide rollers are inside the tape's loop and turn as the reels do.
+	self.angleRoller = (self.angleRoller - v / Real.ROLL_R * dt) % (2 * math.pi)
 end
 
 -- True while anything on screen still moves (reels, keys, head, tape packs).
@@ -142,31 +143,45 @@ local function drawTape(rl, rr)
 	end
 end
 
+-- The marks for a side this many minutes long, at most four so their numbers
+-- never touch: { x = canvas pixels from the cassette's middle, text }. From two
+-- hours on they count hours.
+function Walkman.marks(minutes)
+	local step = 1
+	for _, s in ipairs({ 1, 2, 5, 10, 15, 20, 30, 60 }) do
+		step = s
+		if minutes / s < 4 then
+			break
+		end
+	end
+	while minutes / step >= 4 do
+		step = step * 2
+	end
+	local marks = {}
+	for m = 0, minutes, step do
+		marks[#marks + 1] = {
+			x = (Real.HUB_X - packRadius(m / minutes)) * MM,
+			text = step >= 60 and m > 0 and (m / 60) .. "h" or tostring(m),
+		}
+	end
+	return marks
+end
+
 -- Minute marks printed on the cassette window. The edge of the take-up pack
 -- passes each mark at that many minutes into the side.
 local function drawScale(tapeLength)
 	if not tapeLength or tapeLength <= 0 then
 		return
 	end
-	local minutes = tapeLength / 60
-	local step = 1
-	for _, s in ipairs({ 1, 2, 5, 10, 15, 20, 30 }) do
-		step = s
-		if minutes / s <= 4 then
-			break
-		end
-	end
 	lg.setFont(Fonts.get("print", 12))
 	lg.setLineWidth(1)
 	local top = Real.Y + Real.WIN_TOP * MM
-	local m = 0
-	while m <= minutes do
-		local x = Real.X + (Real.HUB_X - packRadius(m / minutes)) * MM
+	for _, mark in ipairs(Walkman.marks(tapeLength / 60)) do
+		local x = Real.X + mark.x
 		lg.setColor(1, 1, 1, 0.6)
 		-- The numbers stand under the ridges moulded in the window.
 		lg.line(x, top + 4, x, top + 30)
-		lg.printf(tostring(m), x - 15, top + 30, 30, "center")
-		m = m + step
+		lg.printf(mark.text, x - 15, top + 30, 30, "center")
 	end
 end
 

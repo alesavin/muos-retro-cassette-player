@@ -12,9 +12,9 @@ library spine and the cassette in the player.
 
 ## Commands
 
-- `luajit tests/run.lua`: headless tests (LÖVE APIs are stubbed). Run after any change to `fs`, `browser`, `style`, `tape`, `deck`, `update` or `mux_launch.sh` (it also runs `tests/update_swap.sh`, the launcher's update swap and rollback, and `tests/launch.sh`, its start on each muOS version).
-- `scripts/screenshots.sh`: runs the real app under xvfb with scripted input and writes PNGs to `~/.local/share/love/rc-harness/`. Look at them after any drawing change. The README's four pictures (`docs/`) are its `readme-*.png`, taken as one story; copy all four together.
-- `python3 tools/pictures.py <android checkout>` (needs pillow, numpy) and `python3.11 tools/render_parts.py <android checkout>` (needs `pip install bpy pillow`, about a minute): make the pictures in `RetroCassette/game/assets/real` again. Take the screenshots after.
+- `luajit tests/run.lua`: headless tests (LÖVE APIs are stubbed). Run after any change to `fs`, `browser`, `style`, `tape`, `deck`, `walkman`, `update` or `mux_launch.sh` (it also runs `tests/update_swap.sh`, the launcher's update swap and rollback, and `tests/launch.sh`, its start on each muOS version).
+- `scripts/screenshots.sh`: runs the real app under xvfb with scripted input and writes PNGs to `~/.local/share/love/rc-harness/`. Look at them after any drawing change. The README's four pictures (`docs/`) are its `readme-*.png`, taken as one story; copy all four together. Its `long-*.png` show albums and songs of an hour and more: check the window and the lengths there too. When showing design options, show them on the README's screens.
+- `python3 tools/pictures.py <android checkout>` (needs pillow, numpy) `python3.11 tools/render_parts.py <android checkout>` (the keys) and `python3.11 tools/render_head.py <android checkout>` (the tape head; both need `pip install bpy pillow`, under a minute each): make the pictures in `RetroCassette/game/assets/real` again. Take the screenshots after.
 - `scripts/package.sh <version>`: builds `dist/RetroCassette-<version>.muxapp`.
 - `scripts/changelog.sh <version>`: prints that version's bullets from `CHANGELOG.md`; the Release workflow puts them at the top of the GitHub release and stops if they're missing.
 - Syntax check: `for f in $(find RetroCassette tests tools -name '*.lua'); do luajit -bl "$f" >/dev/null; done`
@@ -28,7 +28,7 @@ library spine and the cassette in the player.
 - Pass file names through `ui.safe` before printing; they may not be valid UTF-8.
 - Keyboard and gamepad buttons map to the same action names in `lib/input.lua`; screens only handle actions.
 - The screen is only redrawn when something moves or changed (`lib/frame.lua`), to keep the device cool; otherwise the last frame is re-presented ~10 times a second, which muOS needs to draw its volume overlay. A state change that doesn't come from a button press must call `Frame.invalidate()`, and anything animated must report itself through the screen's `isMoving()`.
-- Cassettes, keys and head are pictures in `assets/real`, drawn pixel for pixel on the canvas through `lib/real.lua` (sizes in millimetres; the same numbers in the tools). Don't edit the pictures: make them again with `tools/pictures.py` (from a checkout of `alesavin/android-retro-cassette-player`) or `tools/render_parts.py` (Blender). Labels aren't in them: `lib/labels.lua` prints them.
+- Cassettes, keys and head are pictures in `assets/real`, drawn pixel for pixel on the canvas through `lib/real.lua` (sizes in millimetres; the same numbers in the tools). Don't edit the pictures: make them again with `tools/pictures.py` (from a checkout of `alesavin/android-retro-cassette-player`) or `tools/render_parts.py` and `tools/render_head.py` (Blender). Labels aren't in them: `lib/labels.lua` prints them.
 - Load fonts through `lib/fonts.lua`, never `love.graphics.newFont` directly.
 - Never read a whole song file into a Lua string: LÖVE 11 already holds a playing song whole. Songs load through `lib/loader.lua` (1 MB pieces into one LÖVE buffer, on a thread) after `lib/memory.lua` says they fit; lengths come from `lib/probe.lua` (headers only).
 - Don't commit LÖVE binaries (`RetroCassette/bin/`) or `RetroCassette/data/`.

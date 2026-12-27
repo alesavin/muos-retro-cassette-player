@@ -682,6 +682,55 @@ do
 	check("launch: mux_launch.sh starts on muOS 2606 and 2612", launchOk)
 end
 
+-- Long albums and long songs: hour-long mixes, three-hour sets, a day of rain.
+do
+	love = love or {}
+	love.graphics = love.graphics or {}
+	package.preload.utf8 = package.preload.utf8 or function() return {} end -- LÖVE's own
+	local Walkman = require("lib.walkman")
+	local Real = require("lib.real")
+	local HOUR = 3600
+
+	-- The window's minute numbers, about 6 pixels a letter, for every length up to a day.
+	local edge = (Real.HUB_X - Real.PACK_MIN) * Real.MM
+	local touching, outside, few
+	for minutes = 1, 24 * 60 do
+		local marks = Walkman.marks(minutes)
+		if #marks < 2 or marks[1].text ~= "0" then
+			few = few or minutes
+		end
+		for i, m in ipairs(marks) do
+			if math.abs(m.x) > edge + 0.01 then
+				outside = outside or minutes
+			end
+			local after = marks[i + 1]
+			if after and m.x - after.x < 3 * (#m.text + #after.text) + 1 then
+				touching = touching or minutes
+			end
+		end
+	end
+	check("long: minute numbers never touch (" .. tostring(touching) .. " min)", not touching)
+	check("long: minute marks stay in the window (" .. tostring(outside) .. " min)", not outside)
+	check("long: every tape has marks from 0 (" .. tostring(few) .. " min)", not few)
+	local texts = {}
+	for i, m in ipairs(Walkman.marks(199)) do
+		texts[i] = m.text
+	end
+	check("long: from two hours on the marks count hours", table.concat(texts, " ") == "0 1h 2h 3h")
+
+	-- Three songs of over an hour each.
+	local long = Tape.new({ "/a/1.mp3", "/a/2.mp3", "/a/3.mp3" })
+	long:setDuration(1, 3725)
+	long:setDuration(2, 3980)
+	long:setDuration(3, 4210)
+	check("long: the side is as long as its songs", long.length == 3725 + 3980 + 4210 + 2 * Tape.GAP)
+	local i, off, blank = long:locate(2 * HOUR + 1800)
+	check("long: finds the place in the third hour", i == 3 and off == 9000 - long.tracks[3].start and not blank)
+	check("long: next and previous song", long:nextStart(HOUR) == 3729 and select(2, long:prevStart(2 * HOUR)) == 2)
+	check("long: tape size", Tape.size(long.length) == "C400" and Tape.size(24 * HOUR) == "C2880")
+	check("long: lengths", Lengths.format(long.length) == "3:18:43" and Lengths.format(24 * HOUR) == "24:00:00")
+end
+
 sh("rm -rf '" .. tmp .. "'")
 print(string.format("%d/%d checks passed", count - failures, count))
 os.exit(failures == 0 and 0 or 1)

@@ -116,6 +116,25 @@ if os.getenv("RC_HARNESS_AGAIN") == "1" then
 	}
 end
 
+-- The run with long tapes: albums and songs of an hour and more (Night Sessions, Two
+-- Sides, the single Rain on a Tent).
+if os.getenv("RC_HARNESS_AGAIN") == "long" then
+	steps = {
+		[90] = shot("long-library"),
+		[92] = function() tap("d") end, -- Night Sessions
+		[200] = shot("long-album"),
+		[202] = function() tap("right") end,
+		[330] = shot("long-album-second"),
+		[332] = function() tap("s") tap("right") end,
+		[400] = shot("long-songs"),
+		[402] = function() tap("left") tap("down") tap("d") end,
+		[520] = shot("long-two-hours"),
+		[522] = function() tap("s") tap("down") tap("d") end,
+		[640] = shot("long-single"),
+		[650] = function() love.event.quit() end,
+	}
+end
+
 local frame = 0
 local update = love.update
 love.update = function()

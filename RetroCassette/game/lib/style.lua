@@ -13,12 +13,13 @@ Style.SHELLS = {
 	{ name = "mint", color = { 0.52, 0.78, 0.68 }, light = true },
 }
 
+-- Label stock as it was sold, a little aged: nothing brighter or stronger.
 Style.PAPERS = {
-	{ 0.96, 0.92, 0.82 }, -- cream
-	{ 0.98, 0.98, 0.96 }, -- white
-	{ 0.80, 0.66, 0.47 }, -- kraft
-	{ 0.98, 0.80, 0.84 }, -- pink
-	{ 0.75, 0.88, 0.97 }, -- sky
+	{ 0.94, 0.90, 0.80 }, -- cream
+	{ 0.95, 0.94, 0.91 }, -- white
+	{ 0.77, 0.67, 0.52 }, -- kraft
+	{ 0.92, 0.85, 0.67 }, -- manila
+	{ 0.80, 0.86, 0.88 }, -- pale blue
 }
 
 Style.STRIPES = { "none", "two", "redblue", "band" }

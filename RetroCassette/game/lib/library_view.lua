@@ -18,10 +18,11 @@ local View = {}
 View.__index = View
 
 local W = 720
-local SPINE_X, SPINE_W, SPINE_H = 40, 693, 60
-local STACK_Y, PITCH = 44, 64
-local TEXT_RIGHT = 674 -- numbers and lengths end here, clear of the letter cards
-local SLIDE = 40
+local SPINE_X, SPINE_W, SPINE_H = 46, 693, 60
+local STACK_Y, PITCH = 54, 64
+local TEXT_RIGHT = 704 -- numbers and lengths end here, just inside the screen
+local SLIDE = 30
+local FLOOR = 438 -- the box ends here; the keys are below
 
 -- The player's keys at the bottom, with the buttons that do the same printed
 -- small beside each symbol: L1/R1 jump a letter, R2 (A) plays, L2 (B) goes back
@@ -196,21 +197,25 @@ local function drawBoxLabel(text, note)
 	end
 end
 
--- An index card standing between the tapes where a new letter starts.
+-- An index card in the box's left margin, between the last tape of one letter
+-- and the first of the next. y: the top of the new letter's first tape.
 local function drawDivider(letter, y)
-	lg.setColor(0, 0, 0, 0.3)
-	lg.rectangle("fill", 688, y + 3, 30, 28, 4, 4)
+	local x, top, w, h = 7, y - 12, 32, 26
+	lg.setColor(0, 0, 0, 0.35)
+	lg.rectangle("fill", x + 2, top + 2, w, h, 4, 4)
 	lg.setColor(0.97, 0.95, 0.88)
-	lg.rectangle("fill", 685, y, 30, 28, 4, 4)
-	lg.setFont(Fonts.get("marker", 18))
+	lg.rectangle("fill", x, top, w, h, 4, 4)
+	local f = Fonts.get("marker", 18)
+	lg.setFont(f)
 	lg.setColor(0.70, 0.10, 0.10)
-	lg.printf(letter, 685, y + 1, 30, "center")
+	lg.printf(letter, x, top + (h - f:getHeight()) / 2, w, "center")
 end
 
--- The play sign in the box's left margin, beside the tape that's in the player.
+-- The play sign in the box's left margin, beside the tape that's in the player
+-- (a little low, clear of a letter's card).
 local function drawPlaying(y)
 	local size = 20
-	local x, top = 12, y + (SPINE_H - size) / 2
+	local x, top = 12, y + (SPINE_H - size) / 2 + 4
 	lg.setColor(0, 0, 0, 0.4)
 	ui.playSign(x + 1, top + 2, size)
 	lg.setColor(PLAYING)
@@ -324,10 +329,11 @@ function View:draw(browser, playing)
 	if long and browser.path then
 		for i = first, math.min(#entries, first + Browser.ROWS + 2) do
 			local e = entries[i]
-			if e.kind == "dir" then
+			local y = STACK_Y + (i - self.offset) * PITCH
+			if e.kind == "dir" and y < FLOOR then
 				local letter = Browser.initial(e.name)
 				if i == 1 or entries[i - 1].kind ~= "dir" or Browser.initial(entries[i - 1].name) ~= letter then
-					drawDivider(ui.safe(letter), STACK_Y + (i - self.offset) * PITCH + 16)
+					drawDivider(ui.safe(letter), y)
 				end
 			end
 		end
@@ -362,7 +368,7 @@ function View:draw(browser, playing)
 
 	-- Bottom edge: the keys, and the D-pad's part between them.
 	lg.setColor(BOX)
-	lg.rectangle("fill", 0, 438, W, 42)
+	lg.rectangle("fill", 0, FLOOR, W, 480 - FLOOR)
 	Keys.draw(self.keyDepth, playing and TWINS_TAPE_IN or TWINS)
 	self:drawHint()
 	Battery.draw()

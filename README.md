@@ -13,7 +13,7 @@ From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 | --- | --- |
 | ![A photo-real mint cassette with a cream label and orange and red stripes in the player, the PLAY key of brushed aluminium pressed down](docs/deck.png) | ![A clear blue cassette playing: its reels, tape packs, guide rollers and the tape running round them show through the shell, above a slim label ending in a red and a blue bar](docs/deck-2.png) |
 | **The box of tapes** | **Inside an album** |
-| ![Library: albums as a stack of cassettes with their lengths, their right ends running off the screen under the letter cards, a green play sign beside Midnight Synth, the one in the player, and Backseat Summer slid out](docs/library.png) | ![Inside Backseat Summer: its songs as clear blue tapes, a green play sign beside Ice Cream Truck, the one playing](docs/album.png) |
+| ![Library: albums as a stack of cassettes with their lengths, their right ends running off the screen, letter cards between them in the left margin, a green play sign beside Midnight Synth, the one in the player, and Backseat Summer slid out](docs/library.png) | ![Inside Backseat Summer: its songs as clear blue tapes, a green play sign beside Ice Cream Truck, the one playing](docs/album.png) |
 
 The handheld's own screen bezel acts as the player body, so the cassette
 fills the screen, and the transport keys sit on the bottom edge, right above
@@ -37,6 +37,7 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   with a few seconds of blank tape between them. The reels show how far you are
   through the whole album, and between them the window shows the time played
   (white) and remaining (amber) on the side, which helps most with long mixes.
+  Marks in the window count the minutes, or the hours on a side of two hours and more.
 - **The library is a box of tapes.** Each album folder, and each song inside
   one, is a cassette in a stack, seen at its real proportions with its top edge
   and paper strip towards you; its right end runs off the screen. The
@@ -65,8 +66,8 @@ are named `RetroCassette`, so a new version installs over the earlier one.
   with a clunk at the end of the tape.
 - **Volume** is the device's own volume buttons.
 - **A long box shows where you are:** the box label names the letter you're
-  in and a pencil note says "40 of 87", and A–Z divider cards stand between
-  the albums where each letter starts.
+  in and a pencil note says "40 of 87", and A–Z cards stand between the
+  tapes, in the left margin, where each letter starts.
 - **Two cards** show up as **SD1 · MUSIC** and **SD2 · MUSIC**.
 - **Loading:** songs load in the background, so the screen never freezes;
   while a big file loads, PLAY sinks and the head rises like a motor
@@ -220,7 +221,7 @@ tests/launch.sh           the launcher's start on muOS 2606 and 2612, with a fak
 .github/workflows/        Test (every pull request) and Release (builds the .muxapp, notes from CHANGELOG.md)
 CHANGELOG.md              a few bullets per release, copied into the GitHub release
 tools/                    screenshot harness, test music generator, and the pictures: pictures.py (cassettes,
-                          from the Android app's renders) and render_parts.py (keys and head, with Blender)
+                          from the Android app's renders), render_parts.py (keys) and render_head.py (tape head), both with Blender
 ```
 
 ## Ideas for later

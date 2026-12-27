@@ -1,9 +1,9 @@
-"""Renders the player's own parts with Blender into RetroCassette/game/assets/real:
-the four keys in brushed aluminium, and the tape head.
+"""Renders the four keys in brushed aluminium with Blender into
+RetroCassette/game/assets/real (the head is tools/render_head.py).
 
-    python3.11 tools/render_parts.py <android-retro-cassette-player checkout> [head]
+    python3.11 tools/render_parts.py <android-retro-cassette-player checkout>
 
-Needs `pip install bpy pillow`; takes about a minute ("head": only the head). The lamp and the material
+Needs `pip install bpy pillow`; takes about a minute. The lamp and the material
 helpers are the Android app's (tools/render/model.py), so the parts lie under
 the same light as the cassette. 5 canvas pixels to a millimetre. The keys' lower
 ends are below the screen's edge (lib/keys.lua); their symbols are printed on
@@ -26,7 +26,6 @@ TMP = tempfile.mkdtemp()
 PX = 5.0  # canvas pixels per millimetre
 SS = 5  # rendered this much bigger
 KEY_W, KEY_H = 110, 60
-HEAD_W, HEAD_H = 54, 60
 ICON = 18.0
 CX, CY = 48.0, 18.0  # the symbol's middle on the key
 INK = (28, 29, 33)
@@ -160,35 +159,6 @@ def printed(blank, shapes):
     return rgb.resize((KEY_W, KEY_H), Image.LANCZOS)
 
 
-def head():
-    """The tape head: one piece of polished metal, round across and at its face, with the hairline gap."""
-    sc = scene(HEAD_W, HEAD_H, 128)
-    metal = brushed("head", (240, 240, 243), 0.2, (14, 0.12, 1), 0.12)
-    w = HEAD_W / PX - 0.4
-    r = w / 2
-
-    def face(x):  # how far the round face falls back at x
-        return 2.4 * (1 - math.sqrt(max(0, 1 - (x / r) ** 2 * 0.96)))
-
-    def height(x, v):
-        d = max(0, min(r - abs(x), v - face(x), 0.7))
-        z = 3 - 0.7 + math.sqrt(0.7**2 - (0.7 - d) ** 2)
-        z += 2.2 * (math.sqrt(1 - 0.8 * (x / r) ** 2) - 1)  # round across: light runs off to its sides
-        return z - 0.25 * math.exp(-((x / 0.09) ** 2))
-
-    surface(w, HEAD_H / PX / 2 - 0.2, -HEAD_H / PX / 2 - 4, height, metal)
-
-    def outline(d, k):
-        n = 60
-        pts = [(-r + 2 * r * i / n, face(-r + 2 * r * i / n)) for i in range(n + 1)]
-        pts = [((x * PX + HEAD_W / 2) * k, (v * PX + 1) * k) for x, v in pts]
-        d.polygon(pts + [(pts[-1][0], HEAD_H * k * 2), (pts[0][0], HEAD_H * k * 2)], fill=255)
-
-    return outlined(shoot(sc, HEAD_W, "head", 1.8e5), outline).resize((HEAD_W, HEAD_H), Image.LANCZOS)
-
-
-if "head" not in sys.argv[2:]:
-    blank = key()
-    for name, shapes in symbols().items():
-        printed(blank, shapes).save(os.path.join(OUT, "key-%s.png" % name))
-head().save(os.path.join(OUT, "head.png"))
+blank = key()
+for name, shapes in symbols().items():
+    printed(blank, shapes).save(os.path.join(OUT, "key-%s.png" % name))
