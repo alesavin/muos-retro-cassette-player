@@ -155,7 +155,7 @@ Output from the app goes to `RetroCassette/data/log.txt`, updates are noted in
 `RetroCassette/data/update-log.txt`, and settings are kept in `RetroCassette/data/`.
 
 > **Hardware:** the app, START and the Wi-Fi update have been run on a muOS
-> 2606 device. L2/R2 are read as analog triggers, and A/B can come out swapped
+> 2606 device, and the app on an RG34XXSP with muOS 2612. L2/R2 are read as analog triggers, and A/B can come out swapped
 > depending on the device's controller mapping.
 
 ## Develop on a desktop
