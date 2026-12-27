@@ -10,11 +10,20 @@ is the battery line in the key row (`lib/battery.lua`), the same on both screens
 from `lib/style.lua` (hash of its folder name) and must match between its
 library spine and the cassette in the player.
 
+## Design principles
+
+- Minimal and photo-real: the fewest parts, only what a real player shows (check photos), in real proportions, materials and colours. Nothing invented.
+- Nothing jumps: text keeps its size and place when data arrives or things move.
+- Sample data is as in real life: albums of 35 to 60 minutes with 9 to 12 songs, beside the odd long mix.
+- Real life fits: long and Cyrillic names, songs over 1 h, albums over 3 h, many albums on one letter. Titles shrink to 80%, then end in "...". Cover each such case with a test and a screenshot.
+- Design questions: four rendered options on the README's own screens, one recommended.
+- Before delivering: tests pass, screenshots looked at, the README's pictures retaken, README, this file and the changelog up to date, a new test build. Merge and release only when the user says so.
+
 ## Commands
 
 - `luajit tests/run.lua`: headless tests (LÖVE APIs are stubbed). Run after any change to `fs`, `browser`, `style`, `tape`, `deck`, `walkman`, `update` or `mux_launch.sh` (it also runs `tests/update_swap.sh`, the launcher's update swap and rollback, and `tests/launch.sh`, its start on each muOS version).
-- `scripts/screenshots.sh`: runs the real app under xvfb with scripted input and writes PNGs to `~/.local/share/love/rc-harness/`. Look at them after any drawing change. The README's four pictures (`docs/`) are its `readme-*.png`, taken as one story; copy all four together. Its `long-*.png` show albums and songs of an hour and more: check the window and the lengths there too. When showing design options, show them on the README's screens.
-- `python3 tools/pictures.py <android checkout>` (needs pillow, numpy) `python3.11 tools/render_parts.py <android checkout>` (the keys) and `python3.11 tools/render_head.py <android checkout>` (the tape head; both need `pip install bpy pillow`, under a minute each): make the pictures in `RetroCassette/game/assets/real` again. Take the screenshots after.
+- `scripts/screenshots.sh`: runs the real app under xvfb with scripted input and writes PNGs to `~/.local/share/love/rc-harness/`. Look at them after any drawing change. The README's four pictures (`docs/`) are its `readme-*.png`, taken as one story; copy all four together. Its `long-*.png` show albums and songs of an hour and more: check the window and the lengths there too.
+- `python3 tools/pictures.py <android checkout>` (needs pillow, numpy), `python3.11 tools/render_parts.py <android checkout>` (the keys) and `python3.11 tools/render_head.py <android checkout>` (the tape head; both need `pip install bpy pillow`, under a minute each): make the pictures in `RetroCassette/game/assets/real` again. Take the screenshots after.
 - `scripts/package.sh <version>`: builds `dist/RetroCassette-<version>.muxapp`.
 - `scripts/changelog.sh <version>`: prints that version's bullets from `CHANGELOG.md`; the Release workflow puts them at the top of the GitHub release and stops if they're missing.
 - Syntax check: `for f in $(find RetroCassette tests tools -name '*.lua'); do luajit -bl "$f" >/dev/null; done`

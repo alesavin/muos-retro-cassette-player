@@ -752,7 +752,23 @@ do
 			end
 		end
 	end
+	-- Real names, in whatever font each gets: still easy to read, and cut tidily.
+	local small, untidy
+	for _, name in ipairs({
+		"Kind of Blue", "Dummy (1994)", "Miles Davis - Kind of Blue (Legacy Edition) [2009 Remaster] [FLAC 24-96]",
+		"Godspeed You! Black Emperor - Lift Your Skinny Fists Like Antennas to Heaven", "Now That's What I Call Music! 47 (Disc 2)",
+		"Pink Floyd - The Dark Side of the Moon (50th Anniversary)", "Various Artists - Guardians of the Galaxy - Awesome Mix Vol. 1",
+		"Wolfgang Amadeus Mozart - Requiem in D minor, K. 626 (Karajan)", "Autobahnfahrtlieblingsliederzusammenstellungskassette",
+	}) do
+		for _, kind in ipairs({ "dir", "file", "single" }) do
+			local shown = titleOf(kind, name, 3725, 0)
+			small = small or tonumber(shown:match("@(%d+)$")) < 0.8 * 31 and shown
+			untidy = untidy or shown:find("[%s%-%(%[,]%.%.%.") and shown
+		end
+	end
 	Lengths.get = get
+	check("box: long names are cut short before they get small (" .. tostring(small) .. ")", not small)
+	check("box: no loose dash or bracket before the dots (" .. tostring(untidy) .. ")", not untidy)
 	check("box: a title keeps its size when its length appears or it slides out (" .. tostring(jumps) .. ")", not jumps)
 	check("box: only names too long for the tape are cut short", cut and whole)
 end

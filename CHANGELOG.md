@@ -12,7 +12,7 @@ release a version that has no section here.
 - Label papers in the colours of real label stock
 - Albums of two hours and more: the window counts hours, its numbers no longer overlap
 - The last tape is still in when you open the app, paused where you stopped
-- Lengths fill in for every tape in view, not only the one you rest on, and titles keep their size when they do
+- Lengths fill in for every tape in view, not only the one you rest on, and titles keep their size when they do; long names end in "..." before they get small
 - Labels that had rainbow stripes now carry a red and a blue bar, as real tapes did
 - Solid tapes show their size on the label, such as C46 or C90
 

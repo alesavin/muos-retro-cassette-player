@@ -12,6 +12,7 @@ function ui.safe(s)
 	return (s:gsub("[\128-\255]", "?"))
 end
 
+-- Cuts text short with "..." to fit maxw, not leaving a dash or an open bracket before it.
 function ui.ellipsize(font, text, maxw)
 	if font:getWidth(text) <= maxw then
 		return text
@@ -20,7 +21,7 @@ function ui.ellipsize(font, text, maxw)
 		local off = utf8.offset(text, -1)
 		text = off and text:sub(1, off - 1) or ""
 	end
-	return text .. "..."
+	return (text:gsub("[%s%-%(%[,:;&]+$", "")) .. "..."
 end
 
 function ui.setScissor(x, y, w, h)

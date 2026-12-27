@@ -13,7 +13,7 @@ From 0.4.0 on it can [update itself over Wi-Fi](#updating).
 | --- | --- |
 | ![A photo-real mint cassette with a cream label and orange and red stripes in the player, the PLAY key of brushed aluminium pressed down](docs/deck.png) | ![A clear blue cassette playing: its reels, tape packs, guide rollers and the tape running round them show through the shell, above a slim label ending in a red and a blue bar](docs/deck-2.png) |
 | **The box of tapes** | **Inside an album** |
-| ![Library: albums as a stack of cassettes with their lengths, their right ends running off the screen, letter cards between them in the left margin, a green play sign beside Midnight Synth, the one in the player, Backseat Summer slid out, a long album name printed small enough to fit, and an album of over three hours](docs/library.png) | ![Inside Backseat Summer: its songs as clear blue tapes, a green play sign beside Ice Cream Truck, the one playing](docs/album.png) |
+| ![Library: albums as a stack of cassettes with their lengths, their right ends running off the screen, letter cards between them in the left margin, a green play sign beside Midnight Synth, the one in the player, Backseat Summer slid out, a long album name cut short with dots, and an album of over three hours](docs/library.png) | ![Inside Backseat Summer: its songs as clear blue tapes, a green play sign beside Ice Cream Truck, the one playing](docs/album.png) |
 
 The handheld's own screen bezel acts as the player body, so the cassette
 fills the screen, and the transport keys sit on the bottom edge, right above

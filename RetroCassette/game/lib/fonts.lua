@@ -32,7 +32,11 @@ end
 
 local fitCache = {}
 
--- The largest font no bigger than size that fits text in maxw (down to 60%).
+-- How far a title may shrink to fit; past that it's cut short with "...", as
+-- a smaller one is hard to read on a handheld.
+Fonts.SMALLEST = 0.8
+
+-- The largest font no bigger than size that fits text in maxw, down to SMALLEST.
 function Fonts.fit(name, text, maxw, size, dpi)
 	local key = name .. "\0" .. text .. "\0" .. maxw .. "\0" .. size .. "\0" .. (dpi or 1)
 	local f = fitCache[key]
@@ -41,7 +45,7 @@ function Fonts.fit(name, text, maxw, size, dpi)
 	end
 	local s = size
 	f = Fonts.get(name, s, dpi)
-	while f:getWidth(text) > maxw and s > size * 0.6 do
+	while f:getWidth(text) > maxw and s - 1 >= size * Fonts.SMALLEST do
 		s = s - 1
 		f = Fonts.get(name, s, dpi)
 	end

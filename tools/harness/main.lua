@@ -103,12 +103,12 @@ if os.getenv("RC_HARNESS_AGAIN") == "1" then
 		[62] = function() tap("d") end,
 		[180] = shot("18-carries-on"),
 		-- The README's four pictures, one after another: Midnight Synth plays; in
-		-- the box Backseat Summer is chosen; its second song plays; inside it.
+		-- the box Backseat Summer is chosen; its fourth song plays; inside it.
 		[190] = function() tap("s") for _ = 1, 5 do tap("down") end tap("d") end,
 		[330] = shot("readme-deck"),
 		[332] = function() tap("s") for _ = 1, 4 do tap("up") end end,
 		[480] = shot("readme-library"),
-		[482] = function() tap("right") tap("down") tap("d") end,
+		[482] = function() tap("right") for _ = 1, 3 do tap("down") end tap("d") end,
 		[690] = shot("readme-deck-2"),
 		[692] = function() tap("s") end,
 		[780] = shot("readme-album"),
@@ -117,7 +117,7 @@ if os.getenv("RC_HARNESS_AGAIN") == "1" then
 end
 
 -- The run with long tapes: albums and songs of an hour and more (Night Sessions, Two
--- Sides, the single Rain on a Tent).
+-- Sides, the single Rain on a Tent), and Very Long Names.
 if os.getenv("RC_HARNESS_AGAIN") == "long" then
 	steps = {
 		[90] = shot("long-library"),
@@ -129,9 +129,13 @@ if os.getenv("RC_HARNESS_AGAIN") == "long" then
 		[400] = shot("long-songs"),
 		[402] = function() tap("left") tap("down") tap("d") end,
 		[520] = shot("long-two-hours"),
-		[522] = function() tap("s") tap("down") tap("d") end,
+		[522] = function() tap("s") tap("down") tap("down") tap("d") end,
 		[640] = shot("long-single"),
-		[650] = function() love.event.quit() end,
+		[642] = function() tap("s") tap("up") tap("right") end,
+		[700] = shot("long-names"),
+		[702] = function() tap("down") tap("down") tap("d") end,
+		[820] = shot("long-names-playing"),
+		[830] = function() love.event.quit() end,
 	}
 end
 
