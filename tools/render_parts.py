@@ -1,5 +1,5 @@
 """Renders the player's own parts with Blender into RetroCassette/game/assets/real:
-the four keys in brushed aluminium, and the tape head on its sled.
+the four keys in brushed aluminium, and the tape head.
 
     python3.11 tools/render_parts.py <android-retro-cassette-player checkout> [head]
 
@@ -26,7 +26,7 @@ TMP = tempfile.mkdtemp()
 PX = 5.0  # canvas pixels per millimetre
 SS = 5  # rendered this much bigger
 KEY_W, KEY_H = 110, 60
-HEAD_W, HEAD_H = 110, 70
+HEAD_W, HEAD_H = 54, 60
 ICON = 18.0
 CX, CY = 48.0, 18.0  # the symbol's middle on the key
 INK = (28, 29, 33)
@@ -65,7 +65,7 @@ def shoot(sc, w, name, ceiling):
     """Straight down, under the studio's lamps and two that only metal sees: a long strip and a pale ceiling."""
     cd = bpy.data.cameras.new("cam")
     cd.type = "ORTHO"
-    cd.ortho_scale = w / PX
+    cd.ortho_scale = max(sc.render.resolution_x, sc.render.resolution_y) / SS / PX
     cd.clip_end = 2000
     cam = M.link(bpy.data.objects.new("cam", cd))
     cam.location = Vector((0, 0, 400))
@@ -81,17 +81,8 @@ def shoot(sc, w, name, ceiling):
     return Image.open(sc.render.filepath).convert("RGBA")
 
 
-def key():
-    """One blank key: flat with a crisp chamfer and a shallow hollow for the finger."""
-    sc = scene(KEY_W, KEY_H, 64)
-    metal = brushed("key", (236, 237, 240), 0.27, (0.12, 16, 1), 0.35)
-    w, y1, y0, rc = KEY_W / PX - 0.4, KEY_H / PX / 2 - 0.2, -KEY_H / PX / 2 - 4, 1.2
-
-    def height(x, v):
-        dx = w / 2 - abs(x)
-        d = rc - math.hypot(rc - dx, rc - v) if dx < rc and v < rc else min(dx, v)
-        return 3 + min(0, max(d, 0) - 0.4) * 0.9 - 0.55 * math.exp(-(((v - 5) / 2.8) ** 2))
-
+def surface(w, y1, y0, height, metal):
+    """A part as one smooth surface: height(x, v) over its width w, v from its far edge at y1 towards y0 (mm)."""
     nx, ny = 220, 200
     bm = bmesh.new()
     rows = []
@@ -107,20 +98,37 @@ def key():
         for i in range(nx):
             bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
     bm.normal_update()
-    me = bpy.data.meshes.new("key")
+    me = bpy.data.meshes.new("part")
     bm.to_mesh(me)
     bm.free()
     me.materials.append(metal)
     for p in me.polygons:
         p.use_smooth = True
-    M.link(bpy.data.objects.new("key", me))
-    img = shoot(sc, KEY_W, "key", 2.2e5)
-    # its outline, with round corners at the far end
+    M.link(bpy.data.objects.new("part", me))
+
+
+def outlined(img, draw):
+    """Cuts the picture to an outline; draw(d, k) fills it, k picture pixels to a canvas pixel."""
     big = Image.new("L", (img.width * 4, img.height * 4), 0)
-    k = SS * 4
-    ImageDraw.Draw(big).rounded_rectangle((k, k, (KEY_W - 1) * k, KEY_H * 2 * k), 6 * k, fill=255)
+    draw(ImageDraw.Draw(big), SS * 4)
     img.putalpha(big.resize(img.size, Image.LANCZOS))
     return img
+
+
+def key():
+    """One blank key: flat with a crisp chamfer and a shallow hollow for the finger."""
+    sc = scene(KEY_W, KEY_H, 64)
+    metal = brushed("key", (236, 237, 240), 0.27, (0.12, 16, 1), 0.35)
+    w, rc = KEY_W / PX - 0.4, 1.2
+
+    def height(x, v):
+        dx = w / 2 - abs(x)
+        d = rc - math.hypot(rc - dx, rc - v) if dx < rc and v < rc else min(dx, v)
+        return 3 + min(0, max(d, 0) - 0.4) * 0.9 - 0.55 * math.exp(-(((v - 5) / 2.8) ** 2))
+
+    surface(w, KEY_H / PX / 2 - 0.2, -KEY_H / PX / 2 - 4, height, metal)
+    # round corners at the far end
+    return outlined(shoot(sc, KEY_W, "key", 2.2e5), lambda d, k: d.rounded_rectangle((k, k, (KEY_W - 1) * k, KEY_H * 2 * k), 6 * k, fill=255))
 
 
 def tri(x, y, dx, h):
@@ -153,27 +161,30 @@ def printed(blank, shapes):
 
 
 def head():
-    """The tape head: a polished block with a round face and its gap, on a plain steel sled."""
-    sc = scene(HEAD_W, HEAD_H, 96)
+    """The tape head: one piece of polished metal, round across and at its face, with the hairline gap."""
+    sc = scene(HEAD_W, HEAD_H, 128)
+    metal = brushed("head", (240, 240, 243), 0.2, (14, 0.12, 1), 0.12)
+    w = HEAD_W / PX - 0.4
+    r = w / 2
 
-    def at(x, y):
-        return (x - HEAD_W / 2) / PX, -(y - HEAD_H / 2) / PX
+    def face(x):  # how far the round face falls back at x
+        return 2.4 * (1 - math.sqrt(max(0, 1 - (x / r) ** 2 * 0.96)))
 
-    def box(name, x0, y0, x1, y1, z0, z1, m, bevel=0.0):
-        a, c = at(x0, y1), at(x1, y0)
-        o = M.box(name, a[0], c[0], a[1], c[1], z0, z1, m)
-        if bevel:
-            M.bevel(o, bevel, 4)
+    def height(x, v):
+        d = max(0, min(r - abs(x), v - face(x), 0.7))
+        z = 3 - 0.7 + math.sqrt(0.7**2 - (0.7 - d) ** 2)
+        z += 2.2 * (math.sqrt(1 - 0.8 * (x / r) ** 2) - 1)  # round across: light runs off to its sides
+        return z - 0.25 * math.exp(-((x / 0.09) ** 2))
 
-    steel = brushed("steel", (176, 178, 184), 0.34, (0.15, 14, 1), 0.3)
-    polished = M.mat("polished", M.srgb((238, 238, 242)), rough=0.14, metal=1.0)
-    dark = M.mat("dark", (0.012, 0.012, 0.013, 1), rough=0.45)
-    box("sled", 16, 40, 94, 90, 0, 1.6, steel, 0.35)
-    arc = [at(55 - 25 * math.cos(math.pi * i / 24), 12 - 9 * math.sin(math.pi * i / 24)) for i in range(25)]
-    block = M.prism("head", ([at(30, 50)] + arc + [at(80, 50)])[::-1], 1, 5.4, polished)
-    M.bevel(block, 0.6, 5)
-    box("gap", 54.4, 3, 55.6, 50, 5.0, 5.43, dark)
-    return shoot(sc, HEAD_W, "head", 1.8e5).resize((HEAD_W, HEAD_H), Image.LANCZOS)
+    surface(w, HEAD_H / PX / 2 - 0.2, -HEAD_H / PX / 2 - 4, height, metal)
+
+    def outline(d, k):
+        n = 60
+        pts = [(-r + 2 * r * i / n, face(-r + 2 * r * i / n)) for i in range(n + 1)]
+        pts = [((x * PX + HEAD_W / 2) * k, (v * PX + 1) * k) for x, v in pts]
+        d.polygon(pts + [(pts[-1][0], HEAD_H * k * 2), (pts[0][0], HEAD_H * k * 2)], fill=255)
+
+    return outlined(shoot(sc, HEAD_W, "head", 1.8e5), outline).resize((HEAD_W, HEAD_H), Image.LANCZOS)
 
 
 if "head" not in sys.argv[2:]:

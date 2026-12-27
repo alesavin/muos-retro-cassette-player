@@ -102,11 +102,17 @@ if os.getenv("RC_HARNESS_AGAIN") == "1" then
 		[60] = shot("17-reopened"),
 		[62] = function() tap("d") end,
 		[180] = shot("18-carries-on"),
-		-- Backseat Summer, a clear tape, from its second song (README picture).
-		[190] = function() tap("s") tap("down") tap("right") end,
-		[195] = function() tap("down") tap("d") end,
-		[400] = shot("19-clear-tape"),
-		[410] = function() love.event.quit() end,
+		-- The README's four pictures, one after another: Midnight Synth plays; in
+		-- the box Backseat Summer is chosen; its second song plays; inside it.
+		[190] = function() tap("s") for _ = 1, 5 do tap("down") end tap("d") end,
+		[330] = shot("readme-deck"),
+		[332] = function() tap("s") for _ = 1, 4 do tap("up") end end,
+		[480] = shot("readme-library"),
+		[482] = function() tap("right") tap("down") tap("d") end,
+		[690] = shot("readme-deck-2"),
+		[692] = function() tap("s") end,
+		[780] = shot("readme-album"),
+		[790] = function() love.event.quit() end,
 	}
 end
 
