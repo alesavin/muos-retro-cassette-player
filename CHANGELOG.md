@@ -4,7 +4,7 @@ A few short bullets per release, newest first. The release workflow copies the
 section for the version it builds into the GitHub release, and refuses to
 release a version that has no section here.
 
-## 0.5.0
+## 0.4.3
 
 - The last tape is still in when you open the app, paused where you stopped
 - Lengths fill in for every tape in view, not only the one you rest on
